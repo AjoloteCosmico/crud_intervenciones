@@ -291,7 +291,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 /* respaldo si no están los PNG: líneas diagonales en un solo sentido */
 .layer.a{background-image:linear-gradient(45deg,transparent 45%,rgba(255,255,255,.85) 45% 55%,transparent 55%);background-size:24px 24px!important}
 .layer.b{background-image:linear-gradient(135deg,transparent 45%,rgba(255,255,255,.85) 45% 55%,transparent 55%);background-size:24px 24px!important}
-.has-diagA .layer.a{background-image:url("h_diagA.png");background-size:auto 100%!important}
+.has-diagA .layer.a{background-image:url("assets/images/h_diagA.png");background-size:auto 100%!important}
 .has-diagB .layer.b{background-image:var(--diagB-url);background-size:auto 100%!important}
 .loader-box p{margin:14px 0 0;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem;opacity:.85}
 
@@ -530,11 +530,11 @@ function probe(cls, urls){
     })();
   });
 }
-probe('has-fondo1',['fondo1.jpg']);
-probe('has-lateral',['diseño_lateral.png']);
-probe('has-horizontal',['diseño_horizontal.png']);
-probe('has-diagA',['h_diagA.png']);
-probe('has-diagB',['g_diagB.png','h_diagB.png']).then(u=>{ if(u) document.documentElement.style.setProperty('--diagB-url',`url("${u}")`); });
+probe('has-fondo1',['assets/images/fondo1.jpg']);
+probe('has-lateral',['assets/images/disenio_lateral.png']);
+probe('has-horizontal',['assets/images/diseño_horizontal.png']);
+probe('has-diagA',['assets/images/h_diagA.png']);
+probe('has-diagB',['assets/images/g_diagB.png','assets/images/h_diagB.png']).then(u=>{ if(u) document.documentElement.style.setProperty('--diagB-url',`url("${u}")`); });
 
 /* ---------- Tema claro / oscuro ---------- */
 function setTheme(t){
