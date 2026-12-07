@@ -1,6 +1,6 @@
 COMPOSE ?= docker compose
 
-.PHONY: up down logs build test fmt
+.PHONY: up down logs build test fmt migrate
 
 up:
 	$(COMPOSE) up --build
@@ -19,3 +19,6 @@ test:
 
 fmt:
 	cd app && gofmt -w cmd internal
+
+migrate:
+	$(COMPOSE) run --rm app migrate
