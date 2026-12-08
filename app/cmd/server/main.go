@@ -14,6 +14,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/handlers"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/migrations"
 )
 
@@ -75,6 +76,7 @@ func main() {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(`{"status":"ok","database":"connected"}`))
 	})
+	handlers.Register(mux, db)
 	mux.Handle("/", http.FileServer(http.FS(web)))
 
 	server := &http.Server{
