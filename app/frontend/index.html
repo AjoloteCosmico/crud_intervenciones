@@ -596,7 +596,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b||b.disabled) return;
   const [a,...rest]=b.dataset.act.split(':'), arg=rest.join(':');
   const run={
-    go:()=>show(arg), logout, newpiece:()=>openForm(null),
+    go:()=>show(arg), logout, newpiece:()=>toast('El alta se habilitará cuando terminemos la API de escritura'),
     export:()=>toast('Reporte '+arg+' generado (simulado)'),
     stub:()=>toast('«'+arg+'»: fuera del alcance de este wireframe'),
     toast:()=>toast(arg)
@@ -845,6 +845,8 @@ $('#formFields').innerHTML=FIELDS.map(([leg,fs])=>`<fieldset><legend>${leg}</leg
    :type==='textarea'?`<textarea id="f-${id}" name="${id}"></textarea>`
    :`<input class="input" id="f-${id}" name="${id}" type="${type}" ${o.num?'min="0" step="0.01" inputmode="decimal"':''} ${o.req?'required':''} ${o.ro?'readonly tabindex="-1"':''} ${o.ph?`placeholder="${o.ph}"`:''}>`;
   return `<div class="field ${cls}"><label for="f-${id}">${label}${o.req?' <span class="req">*</span>':''}</label>${ctl}<span class="err" id="e-${id}"></span></div>`}).join('')}</div></fieldset>`).join('');
+loadTypes(); // Actualiza el select de tipos después de construir el formulario.
+
 
 /* Trayectoria (repetidor) */
 let trayN=0;
