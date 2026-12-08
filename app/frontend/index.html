@@ -436,7 +436,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
         </div>
         <div class="table-foot">
           <div class="legend"><span><i style="background:var(--danger-bg);border:1px solid var(--danger)"></i>Imagen de baja calidad</span><span><i style="background:var(--warn-bg);border:1px solid var(--warn)"></i>Sin ubicación / calidad media</span></div>
-          <span id="count"></span>
+          <span id="count"></span><div class="pagination"><button class="btn btn-secondary btn-sm" id="prevPage" type="button" disabled>Anterior</button><button class="btn btn-secondary btn-sm" id="nextPage" type="button" disabled>Siguiente</button></div>
         </div>
       </div>
 
@@ -653,91 +653,171 @@ function renderChart(){
 $('#chartSel').onchange=renderChart;
 
 /* =========================================================
-   DATOS DE EJEMPLO
+   CATÁLOGO · datos reales desde la API
    ========================================================= */
-const TIPOS=['Pintura','Escultura','Cerámica','Textil','Fotografía','Documento'];
+let TIPOS=[];
 const ADQS=['Donación','Compra','Comodato','Transferencia','Hallazgo'];
-const OBJ=[
- [1001,'Retrato de dama','Pintura','Anónimo','Siglo XIX','Sala 2 · Rack A',72.5,55,'Alta','2025-09-12'],
- [1002,'Olla con asas','Cerámica','—','Prehispánica','Almacén 1 · Caja 14',28,24,'Media','2025-08-03'],
- [1003,'Cristo de caña','Escultura','Taller local','Virreinal','Sala 4',61,38,'Alta','2025-10-21'],
- [1004,'Rebozo de seda','Textil','—','Siglo XX','Almacén 2 · Caja 3',210,68,'Baja','2025-07-30'],
- [1005,'Vista del valle','Pintura','J. M. Velasco','Siglo XIX','Sala 1',90,140,'Alta','2025-11-02'],
- [1006,'Acta de fundación','Documento','Escribano','Virreinal','Almacén 1 · Caja 2',44,31,'Media','2025-06-18'],
- [1007,'Máscara ritual','Escultura','—','Prehispánica','—',24,19,'Alta','2025-05-27'],
- [1008,'Plato decorado','Cerámica','Taller Puebla','Siglo XX','Sala 3 · Rack C',4,32,'Alta','2025-09-29'],
- [1009,'Fotografía de plaza','Fotografía','C. Silva','Siglo XX','Almacén 2 · Caja 9',20,25,'Baja','2025-04-11'],
- [1010,'Huipil ceremonial','Textil','—','Contemporáneo','Sala 5',95,70,'Media','2025-10-05'],
- [1011,'Mapa de la región','Documento','Anónimo','Siglo XIX','—',60,85,'Alta','2025-03-23'],
- [1012,'Figura de Venus','Escultura','—','Prehispánica','Sala 4 · Rack B',12,5,'Alta','2025-08-14'],
- [1013,'Paisaje nocturno','Pintura','L. Ortega','Contemporáneo','Sala 6',50,70,'Alta','2025-11-09'],
- [1014,'Jarra vidriada','Cerámica','Taller Tlaquepaque','Siglo XX','Almacén 1 · Caja 20',31,18,'Media','2025-02-06']
-];
-const TRAY=[['2024-03-01','2024-06-15','Museo Regional · exposición temporal'],['2025-01-10','2025-02-20','Taller de restauración']];
+let OBJ=[];
 let current=null;
+let catalogPage=0;
+const PAGE_SIZE=25;
+let catalogTotal=0;
+let catalogRequest=0;
+let searchTimer=null;
 
-/* ---------- Tabla ---------- */
-$('#fTipo').innerHTML+=TIPOS.map(t=>`<option>${t}</option>`).join('');
-function renderTable(){
-  const q=$('#q').value.toLowerCase(), ft=$('#fTipo').value, fc=$('#fCal').value;
-  const rows=OBJ.filter(r=>(!q||r.slice(1,6).join(' ').toLowerCase().includes(q))&&(!ft||r[2]===ft)&&(!fc||r[8]===fc));
-  $('#tbody').innerHTML=rows.map(r=>{
-    const noLoc=r[5]==='—', cal=r[8], cls=cal==='Baja'?'low':cal==='Media'?'warn':'ok';
-    return `<tr data-id="${r[0]}">
-      <td class="tr">${r[0]}</td><td class="tl"><b style="font-weight:500">${r[1]}</b></td><td class="tl">${r[2]}</td><td class="tl">${r[3]}</td><td class="tl">${r[4]}</td>
-      <td class="tl ${noLoc?'alert-mid':''}">${noLoc?'Sin asignar':r[5]}</td>
-      <td class="tr">${r[6].toFixed(1)}</td><td class="tr">${r[7].toFixed(1)}</td>
-      <td class="tc ${cal==='Baja'?'alert-low':cal==='Media'?'alert-mid':''}"><span class="pill ${cls}">${cal}</span></td>
-      <td class="tc">${r[9]}</td>
-      <td class="tc"><button class="icon-btn kebab" aria-label="Acciones de ${r[1]}" aria-haspopup="menu"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></td></tr>`;
-  }).join('')||`<tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">Sin resultados</td></tr>`;
-  $('#count').textContent=`Mostrando ${rows.length} de ${OBJ.length} (página 1 de 1 · simulado)`;
+function escapeHTML(value){
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
 }
-['q','fTipo','fCal'].forEach(id=>$('#'+id).addEventListener('input',renderTable));
-renderTable();
-
-const byId=id=>OBJ.find(r=>r[0]==id);
+function displayValue(value,digits=1){
+  if(value===null||value===undefined||value==='') return '—';
+  const n=Number(value);
+  return Number.isFinite(n)?n.toFixed(digits):'—';
+}
+async function apiGet(path){
+  const response=await fetch(path,{headers:{Accept:'application/json'}});
+  let payload;
+  try{payload=await response.json()}catch(_){payload=null}
+  if(!response.ok){
+    const message=payload?.error?.message || 'No fue posible consultar el servidor';
+    throw new Error(message);
+  }
+  return payload;
+}
+function catalogParams(){
+  const params=new URLSearchParams();
+  const q=$('#q').value.trim();
+  const type=$('#fTipo').value;
+  const quality=$('#fCal').value;
+  if(q) params.set('q',q);
+  if(type) params.set('tipo_id',type);
+  if(quality) params.set('calidad_imagen',quality);
+  params.set('limit',PAGE_SIZE);
+  params.set('offset',catalogPage*PAGE_SIZE);
+  return params;
+}
+function renderCatalogRows(items){
+  $('#tbody').innerHTML=items.map(item=>{
+    const quality=item.calidad_imagen||'—';
+    const qualityClass=quality==='Baja'?'low':quality==='Media'?'warn':'ok';
+    const qualityAlert=quality==='Baja'?'alert-low':quality==='Media'?'alert-mid':'';
+    const noLocation=!item.ubicacion;
+    return `<tr data-id="${item.id_objeto}">
+      <td class="tr">${item.id_objeto}</td>
+      <td class="tl"><b style="font-weight:500">${escapeHTML(item.nombre||'Sin nombre')}</b></td>
+      <td class="tl">${escapeHTML(item.tipo||'—')}</td>
+      <td class="tl">${escapeHTML(item.autor||'—')}</td>
+      <td class="tl">${escapeHTML(item.epoca||'—')}</td>
+      <td class="tl ${noLocation?'alert-mid':''}">${noLocation?'Sin asignar':escapeHTML(item.ubicacion)}</td>
+      <td class="tr">${displayValue(item.largo_alto)}</td>
+      <td class="tr">${displayValue(item.ancho)}</td>
+      <td class="tc ${qualityAlert}"><span class="pill ${qualityClass}">${escapeHTML(quality)}</span></td>
+      <td class="tc">${escapeHTML(item.ultimo_movimiento||'—')}</td>
+      <td class="tc"><button class="icon-btn kebab" aria-label="Acciones de ${escapeHTML(item.nombre||'pieza')}" aria-haspopup="menu"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">No hay piezas que coincidan con la consulta.</td></tr>`;
+}
+function updatePagination(){
+  const from=catalogTotal===0?0:catalogPage*PAGE_SIZE+1;
+  const to=Math.min((catalogPage+1)*PAGE_SIZE,catalogTotal);
+  $('#count').textContent=`Mostrando ${from}–${to} de ${catalogTotal}`;
+  $('#prevPage').disabled=catalogPage===0;
+  $('#nextPage').disabled=(catalogPage+1)*PAGE_SIZE>=catalogTotal;
+}
+async function loadCatalog(){
+  const request=++catalogRequest;
+  $('#tbody').innerHTML='<tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">Cargando colecciones…</td></tr>';
+  $('#count').textContent='Consultando catálogo…';
+  try{
+    const payload=await apiGet('/api/v1/objetos?'+catalogParams().toString());
+    if(request!==catalogRequest)return;
+    OBJ=Array.isArray(payload.data)?payload.data:[];
+    catalogTotal=Number(payload.pagination?.total||0);
+    renderCatalogRows(OBJ);
+    updatePagination();
+  }catch(error){
+    if(request!==catalogRequest)return;
+    OBJ=[];
+    $('#tbody').innerHTML=`<tr><td colspan="11" class="tc" style="height:90px;color:var(--danger)">${escapeHTML(error.message)}. Intenta recargar el catálogo.</td></tr>`;
+    $('#count').textContent='No se pudo cargar el catálogo';
+    $('#prevPage').disabled=true;$('#nextPage').disabled=true;
+    toast('Error al consultar las colecciones');
+  }
+}
+async function loadTypes(){
+  try{
+    const payload=await apiGet('/api/v1/catalogos/tipos');
+    TIPOS=Array.isArray(payload.data)?payload.data:[];
+    const options=TIPOS.map(t=>`<option value="${t.id_tipo}">${escapeHTML(t.nombre)}</option>`).join('');
+    $('#fTipo').innerHTML='<option value="">Todos los tipos</option>'+options;
+    const formType=$('#f-id_tipo');
+    if(formType) formType.innerHTML='<option value="">Seleccionar…</option>'+options;
+  }catch(error){
+    toast('No fue posible cargar el catálogo de tipos');
+  }
+}
+function renderTable(){catalogPage=0;loadCatalog()}
+$('#q').addEventListener('input',()=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{catalogPage=0;loadCatalog()},300);
+});
+['fTipo','fCal'].forEach(id=>$('#'+id).addEventListener('change',renderTable));
+$('#prevPage').onclick=()=>{if(catalogPage>0){catalogPage--;loadCatalog()}};
+$('#nextPage').onclick=()=>{if((catalogPage+1)*PAGE_SIZE<catalogTotal){catalogPage++;loadCatalog()}};
 $('#tbody').addEventListener('click',e=>{
-  const tr=e.target.closest('tr[data-id]'); if(!tr) return;
-  if(e.target.closest('.kebab')){ openKebab(e.target.closest('.kebab'),tr.dataset.id); e.stopPropagation(); return; }
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;
+  if(e.target.closest('.kebab')){openKebab(e.target.closest('.kebab'),tr.dataset.id);e.stopPropagation();return}
   openDrawer(tr.dataset.id);
 });
-
-/* Menú contextual ⋮ */
+function byId(id){return OBJ.find(item=>String(item.id_objeto)===String(id))}
 const km=$('#kebabMenu');
 function openKebab(btn,id){
   const r=btn.getBoundingClientRect();
-  km.innerHTML=`<button data-k="ver">Ver detalle</button><button data-k="edit">Editar</button><button data-k="hist">Ver historial</button><hr><button class="danger" data-k="del">Dar de baja…</button>`;
-  km.dataset.id=id; km.classList.remove('hidden');
-  km.style.top=Math.min(r.bottom+4,innerHeight-190)+'px'; km.style.left=Math.max(8,r.right-190)+'px';
+  km.innerHTML='<button data-k="ver">Ver detalle</button>';
+  km.dataset.id=id;km.classList.remove('hidden');
+  km.style.top=Math.min(r.bottom+4,innerHeight-100)+'px';
+  km.style.left=Math.max(8,r.right-190)+'px';
   $('button',km).focus();
 }
 km.addEventListener('click',e=>{
-  const k=e.target.dataset.k; if(!k) return; const id=km.dataset.id; km.classList.add('hidden');
-  if(k==='ver')openDrawer(id); if(k==='hist')toast('Historial de la pieza '+id+' (simulado)');
-  if(k==='edit')withLoader(()=>openForm(id));
-  if(k==='del')askDelete(id);
+  if(e.target.dataset.k!=='ver')return;
+  const id=km.dataset.id;km.classList.add('hidden');openDrawer(id);
 });
 document.addEventListener('click',e=>{if(!e.target.closest('#kebabMenu'))km.classList.add('hidden')});
 
-/* Drawer */
 function openDrawer(id){
-  const r=byId(id); current=id;
-  $('#dwTitle').textContent=r[1];
-  $('#dwBody').innerHTML=`<dl class="kv"><dt>ID objeto</dt><dd>${r[0]}</dd><dt>Tipo</dt><dd>${r[2]}</dd><dt>Autor</dt><dd>${r[3]}</dd><dt>Época</dt><dd>${r[4]}</dd><dt>Ubicación</dt><dd>${r[5]==='—'?'<span class="pill warn">Sin asignar</span>':r[5]}</dd><dt>Dimensiones</dt><dd>${r[6]} × ${r[7]} cm</dd><dt>Calidad de imagen</dt><dd>${r[8]}</dd></dl>
-  <h3 style="font-size:1.05rem;margin-bottom:8px">Trayectoria</h3>${TRAY.map(t=>`<div class="card" style="padding:10px 14px;margin-bottom:8px"><b style="font-weight:500">${t[2]}</b><br><span class="hint">${t[0]} → ${t[1]}</span></div>`).join('')}`;
+  const item=byId(id);if(!item)return;
+  current=id;
+  $('#dwTitle').textContent=item.nombre||'Detalle de pieza';
+  const location=item.ubicacion||'<span class="pill warn">Sin asignar</span>';
+  const dims=[item.largo_alto,item.ancho].map(v=>v===null||v===undefined?'—':displayValue(v)).join(' × ');
+  $('#dwBody').innerHTML=`<dl class="kv">
+    <dt>ID objeto</dt><dd>${item.id_objeto}</dd>
+    <dt>Tipo</dt><dd>${escapeHTML(item.tipo||'—')}</dd>
+    <dt>Autor</dt><dd>${escapeHTML(item.autor||'—')}</dd>
+    <dt>Época</dt><dd>${escapeHTML(item.epoca||'—')}</dd>
+    <dt>Ubicación actual</dt><dd>${location.startsWith('<span')?location:escapeHTML(location)}</dd>
+    <dt>Alto / largo</dt><dd>${dims.split(' × ')[0]} cm</dd>
+    <dt>Ancho</dt><dd>${dims.split(' × ')[1]} cm</dd>
+    <dt>Calidad de imagen</dt><dd>${escapeHTML(item.calidad_imagen||'—')}</dd>
+    <dt>Último movimiento</dt><dd>${escapeHTML(item.ultimo_movimiento||'—')}</dd>
+  </dl><h3 style="font-size:1.05rem;margin-bottom:8px">Trayectoria</h3>
+  <p class="hint">La consulta del historial de movimientos se incorporará en el siguiente endpoint.</p>`;
   $('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('on');$('#dwClose').focus();
 }
 function closeDrawer(){$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#scrim').classList.remove('on')}
 $('#dwClose').onclick=closeDrawer;$('#scrim').onclick=closeDrawer;
-$('#dwEdit').onclick=()=>{closeDrawer();withLoader(()=>openForm(current))};
-$('#dwHist').onclick=()=>toast('Historial (simulado)');
+$('#dwEdit').disabled=true;$('#dwEdit').title='La edición se habilitará cuando esté disponible la API de escritura';
+$('#dwHist').disabled=true;$('#dwHist').title='El endpoint de historial está pendiente';
+$('#dwEdit').onclick=()=>toast('La edición todavía no está habilitada');
+$('#dwHist').onclick=()=>toast('El historial detallado estará disponible próximamente');
+$('#btnBaja').disabled=true;
+$('#fDel').addEventListener('submit',e=>{e.preventDefault();toast('La baja todavía no está habilitada')});
+$('#btnBaja').onclick=()=>toast('La baja todavía no está habilitada');
 
-/* Eliminar con doble confirmación */
-function askDelete(id){$('#delName').textContent='«'+byId(id)[1]+'»';$('#delOk').checked=false;$('#delBtn').disabled=true;$('#dlgDelete').showModal()}
-$('#delOk').onchange=e=>$('#delBtn').disabled=!e.target.checked;
-$('#fDel').addEventListener('submit',e=>{e.preventDefault();$('#dlgDelete').close();withLoader(()=>{if(view()==='form')show('catalog');toast('Pieza dada de baja (simulado)')})});
-$('#btnBaja').onclick=()=>askDelete(formId);
+loadTypes();
+loadCatalog();
 
 /* =========================================================
    FORMULARIO · generado desde la estructura de la tabla `objeto`
