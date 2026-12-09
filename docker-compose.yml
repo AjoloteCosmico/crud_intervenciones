@@ -10,7 +10,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-intervenciones_app}:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/${POSTGRES_DB:-intervenciones}?sslmode=disable
       SENSIBLE_INFO: ${SENSIBLE_INFO:-valor,inventario_exacto}
     ports:
-      - "${APP_PORT:-8080}:8080"
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
