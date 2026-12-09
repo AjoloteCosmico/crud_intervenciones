@@ -148,7 +148,7 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 	var userID int64
 	var name, email, passwordHash, roleKey, roleName string
 	var active, roleActive bool
-	err := s.db.QueryRowContext(r.Context(), `
+	err = s.db.QueryRowContext(r.Context(), `
 SELECT u.id_usuario, u.nombre, u.email, u.password_hash, u.activo, ro.clave, ro.nombre, ro.activo
 FROM usuario u JOIN rol ro ON ro.id_rol = u.id_rol
 WHERE LOWER(u.email) = $1`, input.Email).Scan(&userID, &name, &email, &passwordHash, &active, &roleKey, &roleName, &roleActive)
