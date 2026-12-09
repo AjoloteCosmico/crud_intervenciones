@@ -152,14 +152,20 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 SELECT u.id_usuario, u.nombre, u.email, u.password_hash, u.activo, ro.clave, ro.nombre, ro.activo
 FROM usuario u JOIN rol ro ON ro.id_rol = u.id_rol
 WHERE LOWER(u.email) = $1`, input.Email).Scan(&userID, &name, &email, &passwordHash, &active, &roleKey, &roleName, &roleActive)
-	valid := err == nil && active && roleActive && VerifyPassword(passwordHash, input.Password)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		writeJSON(w, http.StatusInternalServerError, errorBody("authentication_unavailable", "No fue posible iniciar sesión"))
 		return
 	}
-	if !valid {
-		// Keep the response identical for unknown, inactive and incorrect accounts.
+	// Always perform one Argon2id verification, including for unknown or
+	// inactive accounts, to reduce account-enumeration timing differences.
+	passwordMatches := false
+	if err == nil {
+		passwordMatches = VerifyPassword(passwordHash, input.Password)
+	} else {
 		_ = VerifyPassword("$argon2id$v=19$m=65536,t=3,p=2$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", input.Password)
+	}
+	valid := err == nil && active && roleActive && passwordMatches
+	if !valid {
 		if err := s.recordLoginFailure(r.Context(), ip, input.Email); err != nil {
 			writeJSON(w, http.StatusInternalServerError, errorBody("authentication_unavailable", "No fue posible validar el acceso"))
 			return
