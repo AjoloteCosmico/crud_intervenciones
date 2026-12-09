@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"embed"
-	"errors"
 	"io/fs"
 	"log"
 	"net/http"
@@ -75,8 +74,8 @@ func main() {
 
 	apiMux := http.NewServeMux()
 	authService.RegisterPublic(apiMux)
-	// All other API paths require a valid session, even when no handler has
-	// been implemented yet. Business routes must be registered behind auth.
+	// Authentication endpoints are the only public /api/v1 routes.
+	// Every future business route must be mounted behind RequireSession.
 	apiMux.Handle("/api/v1/", authService.RequireSession(http.NotFoundHandler()))
 
 	mux := http.NewServeMux()
@@ -113,7 +112,3 @@ func env(key, fallback string) string {
 	}
 	return fallback
 }
-
-// Keep errors imported for compatibility with wrapped database errors in the
-// server package and make the intended sentinel available for future handlers.
-var _ = errors.Is
