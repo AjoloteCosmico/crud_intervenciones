@@ -315,7 +315,7 @@ func clientIP(r *http.Request) string {
 	// The app is bound to localhost behind Apache. Apache appends the real
 	// client address to X-Forwarded-For; use the last hop, not user input.
 	forwarded := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
-	if len(forwarded) > 1 {
+	if len(forwarded) > 0 {
 		candidate := strings.TrimSpace(forwarded[len(forwarded)-1])
 		if ip := net.ParseIP(candidate); ip != nil {
 			return ip.String()
