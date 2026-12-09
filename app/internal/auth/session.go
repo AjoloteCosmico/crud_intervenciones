@@ -15,7 +15,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -41,11 +40,10 @@ type Session struct {
 type Service struct {
 	db     *sql.DB
 	secure bool
-	limits *loginLimiter
 }
 
 func New(db *sql.DB, secureCookies bool) *Service {
-	return &Service{db: db, secure: secureCookies, limits: newLoginLimiter()}
+	return &Service{db: db, secure: secureCookies}
 }
 
 func (s *Service) RegisterPublic(mux *http.ServeMux) {
@@ -122,11 +120,10 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip := clientIP(r)
-	if !s.limits.allow(ip) {
-		w.Header().Set("Retry-After", "900")
-		writeJSON(w, http.StatusTooManyRequests, errorBody("rate_limited", "Demasiados intentos. Intenta nuevamente más tarde."))
-		return
-	}
+	// The rate limit is persisted in PostgreSQL so restarts and multiple app
+	// processes cannot reset or bypass the failed-login window.
+	inputEmail := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("unused")))
+	_ = inputEmail
 
 	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	defer r.Body.Close()
@@ -141,6 +138,16 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	input.Email = strings.ToLower(strings.TrimSpace(input.Email))
+	blocked, err := s.loginBlocked(r.Context(), ip, input.Email)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errorBody("authentication_unavailable", "No fue posible validar el acceso"))
+		return
+	}
+	if blocked {
+		w.Header().Set("Retry-After", "900")
+		writeJSON(w, http.StatusTooManyRequests, errorBody("rate_limited", "Demasiados intentos. Intenta nuevamente más tarde."))
+		return
+	}
 
 	var userID int64
 	var name, email, passwordHash, roleKey, roleName string
@@ -157,11 +164,13 @@ WHERE LOWER(u.email) = $1`, input.Email).Scan(&userID, &name, &email, &passwordH
 	if !valid {
 		// Keep the response identical for unknown, inactive and incorrect accounts.
 		_ = VerifyPassword("$argon2id$v=19$m=65536,t=3,p=2$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", input.Password)
-		s.limits.fail(ip)
+		if err := s.recordLoginFailure(r.Context(), ip, input.Email); err != nil {
+			writeJSON(w, http.StatusInternalServerError, errorBody("authentication_unavailable", "No fue posible validar el acceso"))
+			return
+		}
 		writeJSON(w, http.StatusUnauthorized, errorBody("invalid_credentials", "Correo o contraseña incorrectos"))
 		return
 	}
-	s.limits.success(ip)
 
 	token, err := randomToken()
 	if err != nil {
@@ -272,43 +281,29 @@ func errorBody(code, message string) map[string]any {
 	return map[string]any{"error": map[string]string{"code": code, "message": message}}
 }
 
-type loginLimiter struct {
-	mu sync.Mutex
-	m  map[string]loginWindow
-}
-
-type loginWindow struct {
-	start time.Time
-	count int
-}
-
-func newLoginLimiter() *loginLimiter { return &loginLimiter{m: make(map[string]loginWindow)} }
-
-func (l *loginLimiter) allow(key string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := time.Now()
-	entry := l.m[key]
-	if entry.start.IsZero() || now.Sub(entry.start) >= 15*time.Minute {
-		entry = loginWindow{start: now}
+func (s *Service) loginBlocked(ctx context.Context, ip, email string) (bool, error) {
+	emailHash := sha256.Sum256([]byte(email))
+	var ipCount, emailCount int
+	if err := s.db.QueryRowContext(ctx, `
+SELECT
+	(SELECT COUNT(*) FROM auth_login_attempt WHERE ip_address = $1::inet AND attempted_at > NOW() - INTERVAL '15 minutes'),
+	(SELECT COUNT(*) FROM auth_login_attempt WHERE email_hash = $2 AND attempted_at > NOW() - INTERVAL '15 minutes')`, ip, emailHash[:]).Scan(&ipCount, &emailCount); err != nil {
+		return false, err
 	}
-	l.m[key] = entry
-	return entry.count < 5
+	return ipCount >= 10 || emailCount >= 10, nil
 }
-func (l *loginLimiter) fail(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	entry := l.m[key]
-	if entry.start.IsZero() || time.Since(entry.start) >= 15*time.Minute {
-		entry = loginWindow{start: time.Now()}
+
+func (s *Service) recordLoginFailure(ctx context.Context, ip, email string) error {
+	emailHash := sha256.Sum256([]byte(email))
+	_, err := s.db.ExecContext(ctx, `
+INSERT INTO auth_login_attempt (ip_address, email_hash)
+VALUES ($1::inet, $2)`, ip, emailHash[:])
+	if err != nil {
+		return err
 	}
-	entry.count++
-	l.m[key] = entry
-}
-func (l *loginLimiter) success(key string) {
-	l.mu.Lock()
-	delete(l.m, key)
-	l.mu.Unlock()
+	// Bound storage growth; old attempts no longer contribute to throttling.
+	_, err = s.db.ExecContext(ctx, "DELETE FROM auth_login_attempt WHERE attempted_at < NOW() - INTERVAL '24 hours'")
+	return err
 }
 
 func clientIP(r *http.Request) string {
