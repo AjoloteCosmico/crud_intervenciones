@@ -144,19 +144,19 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 
 	var userID int64
 	var name, email, passwordHash, roleKey, roleName string
-	var active bool
+	var active, roleActive bool
 	err := s.db.QueryRowContext(r.Context(), `
-SELECT u.id_usuario, u.nombre, u.email, u.password_hash, u.activo, ro.clave, ro.nombre
+SELECT u.id_usuario, u.nombre, u.email, u.password_hash, u.activo, ro.clave, ro.nombre, ro.activo
 FROM usuario u JOIN rol ro ON ro.id_rol = u.id_rol
-WHERE LOWER(u.email) = $1`, input.Email).Scan(&userID, &name, &email, &passwordHash, &active, &roleKey, &roleName)
-	valid := err == nil && active && VerifyPassword(passwordHash, input.Password)
+WHERE LOWER(u.email) = $1`, input.Email).Scan(&userID, &name, &email, &passwordHash, &active, &roleKey, &roleName, &roleActive)
+	valid := err == nil && active && roleActive && VerifyPassword(passwordHash, input.Password)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		writeJSON(w, http.StatusInternalServerError, errorBody("authentication_unavailable", "No fue posible iniciar sesión"))
 		return
 	}
 	if !valid {
 		// Keep the response identical for unknown, inactive and incorrect accounts.
-		_ = VerifyPassword("$argon2id$v=19$m=65536,t=3,p=2$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZg", input.Password)
+		_ = VerifyPassword("$argon2id$v=19$m=65536,t=3,p=2$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", input.Password)
 		s.limits.fail(ip)
 		writeJSON(w, http.StatusUnauthorized, errorBody("invalid_credentials", "Correo o contraseña incorrectos"))
 		return
@@ -328,7 +328,7 @@ func clientIP(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-func parseBool(value string, fallback bool) bool {
+func ParseBool(value string, fallback bool) bool {
 	if value == "" {
 		return fallback
 	}
