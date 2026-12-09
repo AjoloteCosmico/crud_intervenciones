@@ -5,7 +5,8 @@ services:
       dockerfile: Dockerfile
     environment:
       APP_ADDR: ${APP_ADDR:-:8080}
-      APP_ENV: ${APP_ENV:-development}
+      APP_ENV: ${APP_ENV:-production}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-true}
       DATABASE_URL: postgres://${POSTGRES_USER:-intervenciones_app}:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/${POSTGRES_DB:-intervenciones}?sslmode=disable
       SENSIBLE_INFO: ${SENSIBLE_INFO:-valor,inventario_exacto}
     ports:
