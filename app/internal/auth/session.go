@@ -120,10 +120,6 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip := clientIP(r)
-	// The rate limit is persisted in PostgreSQL so restarts and multiple app
-	// processes cannot reset or bypass the failed-login window.
-	inputEmail := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("unused")))
-	_ = inputEmail
 
 	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	defer r.Body.Close()
