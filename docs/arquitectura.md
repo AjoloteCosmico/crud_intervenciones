@@ -1,38 +1,59 @@
-# Arquitectura inicial
+# Arquitectura — autenticación primero
 
 ## Componentes
 
-- **Frontend:** HTML, CSS y JavaScript preservados en `app/frontend/`.
-- **Servidor:** aplicación Go en `app/`; sirve el frontend embebido y será el punto de entrada de la API.
-- **Persistencia:** PostgreSQL, accesible únicamente desde la red privada de Docker Compose.
-- **Driver:** pgx mediante la interfaz estándar `database/sql`.
-- **Migraciones:** Goose, con archivos SQL en `app/migrations/` embebidos en el binario.
-- **Configuración:** variables de entorno; los secretos viven fuera del control de versiones.
+- **Frontend:** HTML/CSS/JavaScript en `app/frontend/`. La entrada actual contiene únicamente el acceso y el shell protegido.
+- **Referencia visual:** `app/frontend/index_old_usar_como_base.html` conserva el wireframe anterior para reutilizar componentes de presentación, no como aplicación ejecutable.
+- **Servidor:** Go con `net/http`; PostgreSQL mediante pgx/`database/sql`.
+- **Sesiones:** persistidas en PostgreSQL; el navegador recibe un token aleatorio en cookie HttpOnly. Solo se almacena su SHA-256 en la base.
+- **Contraseñas:** Argon2id con salt aleatorio por contraseña.
+- **Migraciones:** Goose, SQL embebido en el binario.
+- **Despliegue:** Docker Compose; PostgreSQL solo en la red interna. Apache termina HTTPS y hace proxy al puerto local de la aplicación.
 
-## Conexión y operación
+## Límite público y privado
 
-El servidor requiere `DATABASE_URL` y comprueba la conexión PostgreSQL al iniciar. El endpoint `/healthz/db` verifica la conectividad en tiempo de ejecución; `/healthz` conserva la comprobación básica del proceso HTTP.
+Público:
+- `GET /healthz`, sin información de infraestructura.
+- `POST /api/v1/auth/login`.
+- `GET /api/v1/auth/me` (requiere sesión).
+- `POST /api/v1/auth/logout` (requiere sesión y CSRF).
 
-Las migraciones no se ejecutan automáticamente al arrancar el servidor. Se aplican de forma explícita mediante:
+Todas las demás rutas bajo `/api/v1/` pasan por middleware de sesión. Si no hay sesión válida, responden `401`; una ruta protegida todavía no implementada responde `404` después de validar la sesión. No se deben registrar rutas de negocio directamente en el mux público.
+
+## Controles de autenticación
+
+- Argon2id, salt aleatorio y comparación en tiempo constante.
+- Respuesta genérica ante credenciales incorrectas.
+- Sesiones aleatorias de 256 bits; en PostgreSQL solo se guarda el hash del token.
+- Caducidad absoluta de ocho horas y revocación en cierre de sesión.
+- Cookie de sesión `HttpOnly`, `SameSite=Lax`, `Secure` en producción HTTPS.
+- Cookie CSRF legible por JavaScript, ligada mediante hash a la sesión; las operaciones no seguras requieren cabecera `X-CSRF-Token` y mismo origen.
+- Límite persistente de intentos por IP y hash de correo en ventana de 15 minutos.
+- Usuarios y roles inactivos no pueden iniciar sesión.
+- No existe registro público, recuperación abierta ni contraseña predeterminada.
+- El administrador inicial se crea desde un comando interactivo del contenedor.
+
+## Migraciones y comandos
+
+Las migraciones no se ejecutan al iniciar el servidor:
 
 ```bash
 docker compose run --rm app migrate
+docker compose run --rm app create-admin
 ```
 
-El comando utiliza Goose y las migraciones SQL embebidas en el binario. Goose registra las versiones aplicadas en `goose_db_version`. Antes de migrar un entorno con datos, se debe generar y verificar un respaldo.
+El segundo comando solicita nombre, correo y contraseña en una terminal; la contraseña no se imprime ni se pasa como variable de entorno.
 
-## Flujo previsto
+## Estado y límites conocidos
 
-El navegador consume el mismo origen para los recursos estáticos y la API bajo `/api/v1`. El servidor valida autenticación, permisos y datos antes de ejecutar operaciones mediante consultas parametrizadas.
+La rama implementa el cimiento de autenticación, sesiones, CSRF, protección de rutas y pantalla de acceso. Aún no es una certificación de seguridad ni está lista para abrirse a usuarios: debe pasar compilación, pruebas, revisión de configuración del proxy/TLS y pruebas de sesión en el VPS.
 
-## Estado de esta rama
+Todavía no hay matriz de permisos por rol, MFA, recuperación de contraseña, administración web de usuarios, auditoría de eventos completa ni endpoints de negocio. No deben crearse ni exponerse módulos de inventario hasta que estas etapas se definan e implementen.
 
-El servidor inicial sirve el frontend y expone comprobaciones HTTP y de conexión a PostgreSQL. Las migraciones están versionadas y pueden ejecutarse de forma controlada. Todavía no implementa sesiones, autorización ni endpoints de negocio. No debe considerarse listo para producción.
+## Reglas para futuras rutas
 
-## Decisiones pendientes
-
-- Contrato de sesiones y estrategia CSRF.
-- Matriz de permisos de los roles.
-- Límites de carga, exportaciones y paginación.
-- Política de logs y auditoría.
-- Catálogos y reglas de validación del inventario.
+1. Toda ruta de negocio se monta exclusivamente detrás de `RequireSession`.
+2. Toda operación que modifique estado exige validación de origen y CSRF.
+3. La autorización se comprueba en servidor para cada operación; la interfaz nunca es la frontera de seguridad.
+4. Consultas parametrizadas, validación de entradas y respuestas sin datos internos.
+5. Ninguna información sensible en logs, URL, errores ni almacenamiento del navegador.
