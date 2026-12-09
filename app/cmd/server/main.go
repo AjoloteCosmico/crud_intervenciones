@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"io/fs"
 	"log"
 	"net/http"
@@ -14,7 +15,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/handlers"
+	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/auth"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/migrations"
 )
 
@@ -46,12 +47,22 @@ func main() {
 	cancel()
 	log.Print("conexión PostgreSQL establecida")
 
-	if len(os.Args) > 1 && os.Args[1] == "migrate" {
-		if err := runMigrations(db); err != nil {
-			log.Fatalf("ejecutar migraciones: %v", err)
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "migrate":
+			if err := runMigrations(db); err != nil {
+				log.Fatalf("ejecutar migraciones: %v", err)
+			}
+			log.Print("migraciones aplicadas correctamente")
+			return
+		case "create-admin":
+			if err := auth.CreateInitialAdmin(db); err != nil {
+				log.Fatalf("crear administrador: %v", err)
+			}
+			return
+		default:
+			log.Fatalf("comando desconocido: %s", os.Args[1])
 		}
-		log.Print("migraciones aplicadas correctamente")
-		return
 	}
 
 	web, err := fs.Sub(frontend, "frontend")
@@ -59,30 +70,29 @@ func main() {
 		log.Fatalf("preparar frontend embebido: %v", err)
 	}
 
+	secureCookies := auth.ParseBool(os.Getenv("APP_COOKIE_SECURE"), strings.EqualFold(env("APP_ENV", "production"), "production"))
+	authService := auth.New(db, secureCookies)
+
+	apiMux := http.NewServeMux()
+	authService.RegisterPublic(apiMux)
+	// All other API paths require a valid session, even when no handler has
+	// been implemented yet. Business routes must be registered behind auth.
+	apiMux.Handle("/api/v1/", authService.RequireSession(http.NotFoundHandler()))
+
 	mux := http.NewServeMux()
+	mux.Handle("/api/v1/", apiMux)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
-	mux.HandleFunc("/healthz/db", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-		defer cancel()
-
-		if err := db.PingContext(ctx); err != nil {
-			http.Error(w, `{"status":"error","database":"unavailable"}`, http.StatusServiceUnavailable)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_, _ = w.Write([]byte(`{"status":"ok","database":"connected"}`))
-	})
-	handlers.Register(mux, db)
 	mux.Handle("/", http.FileServer(http.FS(web)))
 
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           securityHeaders(mux),
+		Handler:           auth.SecurityHeaders(mux),
 		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	log.Printf("servidor escuchando en %s", addr)
@@ -104,11 +114,6 @@ func env(key, fallback string) string {
 	return fallback
 }
 
-func securityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		w.Header().Set("X-Frame-Options", "DENY")
-		next.ServeHTTP(w, r)
-	})
-}
+// Keep errors imported for compatibility with wrapped database errors in the
+// server package and make the intended sentinel available for future handlers.
+var _ = errors.Is
