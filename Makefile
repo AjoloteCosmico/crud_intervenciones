@@ -1,6 +1,6 @@
 COMPOSE ?= docker compose
 
-.PHONY: up down logs build test fmt migrate
+.PHONY: up down logs build test fmt migrate create-admin
 
 up:
 	$(COMPOSE) up --build
@@ -22,3 +22,6 @@ fmt:
 
 migrate:
 	$(COMPOSE) run --rm app migrate
+
+create-admin:
+	$(COMPOSE) run --rm app create-admin
