@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wireframes · Sistema de colecciones</title>
+<meta name="color-scheme" content="light dark">
+<title>Acceso · Sistema de colecciones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Slabo+27px&family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
+
 /* =========================================================
    TOKENS · PALETA  (modo claro por defecto, modo oscuro con [data-theme="dark"])
    ========================================================= */
@@ -303,17 +305,26 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
   #s-login .band-v{display:none}
   main{padding:18px 14px 60px}
 }
+
+.badge-wf{display:none}
+#auth-status{min-height:1.2em;margin:12px 0 0;color:var(--danger);font-size:.88rem}
+#auth-submit[disabled]{opacity:.65;cursor:wait}
+.auth-note{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-size:.8rem;color:var(--muted)}
+#s-app{display:none;min-height:100vh;background:var(--bg)}
+.auth-shell{min-height:100vh;display:grid;place-items:center;padding:24px}
+.auth-shell .login-card{position:relative;z-index:2}
+#s-app .welcome-card{width:min(680px,calc(100% - 32px));margin:48px auto;padding:28px}
+#s-app .welcome-card h1{font-size:2.4rem;margin-bottom:8px}
+#s-app .welcome-card p{color:var(--muted)}
+.auth-user{display:inline-flex;align-items:center;gap:8px;margin:14px 0;padding:8px 12px;border-radius:8px;background:var(--surface-2)}
+@media(max-width:980px){#s-login .band-v{display:none}}
 </style>
 </head>
 <body>
-
 <button id="themeBtn" type="button" aria-label="Cambiar entre modo claro y oscuro">
   <i class="fa-solid fa-moon" id="themeIcon" aria-hidden="true"></i>
   <span id="themeLabel">Modo oscuro</span>
 </button>
-<div class="badge-wf">WIREFRAME · datos simulados · backend por definir</div>
-
-<!-- =================== LOGIN =================== -->
 <section id="s-login">
   <div class="bg-wrap" aria-hidden="true"><div class="bg-img"></div><div class="bg-tint"></div></div>
   <div class="band-v" aria-hidden="true"></div>
@@ -325,600 +336,138 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
         <p class="sub">Sistema de colecciones del museo</p>
         <form id="loginForm" novalidate>
           <div class="field">
-            <label for="lg-user">Nombre de usuario</label>
-            <input class="input" id="lg-user" name="usuario" autocomplete="username" autofocus required>
-            <span class="err" id="lg-user-err"></span>
+            <label for="lg-email">Correo electrónico</label>
+            <input class="input" id="lg-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="254" required autofocus>
+            <span class="err" id="lg-email-err"></span>
           </div>
           <div class="field">
             <label for="lg-pass">Contraseña</label>
             <div class="pw">
-              <input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" required>
+              <input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" maxlength="1024" required>
               <button type="button" class="icon-btn" id="eye" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
             </div>
             <span class="err" id="lg-pass-err"></span>
           </div>
-          <div class="row-between" style="margin-bottom:18px">
-            <button type="button" class="link" data-dialog="dlgForgot">¿Olvidé mi contraseña?</button>
-          </div>
-          <button class="btn btn-primary btn-block" type="submit">Entrar</button>
-          <p style="text-align:center;margin:16px 0 0;color:var(--muted)">¿Aún no tienes cuenta? <button type="button" class="link" data-dialog="dlgRegister">Regístrate</button></p>
+          <button class="btn btn-primary btn-block" id="auth-submit" type="submit">Entrar</button>
+          <p id="auth-status" role="alert" aria-live="polite"></p>
         </form>
+        <p class="auth-note">El acceso es administrado por la institución. No existe registro público ni recuperación automática de contraseña.</p>
       </div>
     </div>
   </div>
   <div class="band-v" aria-hidden="true"></div>
 </section>
-
-<!-- =================== APP =================== -->
-<section id="s-app" class="hidden">
+<section id="s-app" aria-live="polite">
   <header class="topbar">
     <div class="brand-mark">M</div>
     <div class="title">Sistema de colecciones</div>
     <div class="spacer"></div>
-    <span class="user"><i class="fa-solid fa-user" aria-hidden="true"></i> Usuario demo</span>
-    <button class="btn btn-ghost btn-sm" data-act="logout">Cerrar sesión</button>
+    <span class="user" id="current-user"></span>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Cerrar sesión</button>
   </header>
-  <div class="band-h" aria-hidden="true"></div>
-  <div class="layout">
-    <nav class="sidebar" aria-label="Menú principal">
-      <button class="nav-item" data-act="go:dash" data-nav="dash"><i class="fa-solid fa-house" aria-hidden="true"></i> Inicio</button>
-      <h3>Catálogos</h3>
-      <button class="nav-item" data-act="go:catalog" data-nav="catalog"><i class="fa-solid fa-landmark" aria-hidden="true"></i> Colecciones (objetos)</button>
-      <button class="nav-item" data-act="stub:Tipos" data-nav="x"><i class="fa-solid fa-tag" aria-hidden="true"></i> Tipos</button>
-      <button class="nav-item" data-act="stub:Ubicaciones" data-nav="x"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Ubicaciones</button>
-      <button class="nav-item" data-act="stub:Adquisiciones" data-nav="x"><i class="fa-solid fa-handshake" aria-hidden="true"></i> Adquisiciones</button>
-      <button class="nav-item" data-act="stub:Trayectorias" data-nav="x"><i class="fa-solid fa-compass" aria-hidden="true"></i> Trayectorias</button>
-    </nav>
-
-    <main>
-      <!-- ---------- DASHBOARD ---------- -->
-      <div id="v-dash">
-        <h1 class="welcome">Bienvenido</h1>
-        <p class="welcome-sub">Resumen general del acervo · <span id="today"></span></p>
-        <div class="kpis">
-          <div class="card kpi"><b>1,284</b><span>Objetos registrados</span></div>
-          <div class="card kpi"><b>312</b><span>En exhibición</span></div>
-          <div class="card kpi"><b>47</b><span>Sin ubicación asignada</span></div>
-          <div class="card kpi"><b>9</b><span>En préstamo (trayectoria)</span></div>
-        </div>
-        <div class="dash-grid">
-          <div class="card">
-            <div class="row-between" style="margin-bottom:8px">
-              <h3 style="margin:0">Piezas del acervo</h3>
-              <select class="sel-inline" id="chartSel" aria-label="Agrupar gráfica por">
-                <option value="tipo">Por tipo</option><option value="epoca">Por época</option><option value="adq">Por adquisición</option>
-              </select>
-            </div>
-            <div id="chart"></div>
-          </div>
-          <div class="card">
-            <h3>Reportes</h3>
-            <p class="hint" style="margin-top:0">Exporta el inventario con los filtros actuales.</p>
-            <div class="export-row">
-              <button class="btn btn-secondary" data-act="export:Excel (.xlsx)"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar Excel</button>
-              <button class="btn btn-secondary" data-act="export:PDF"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Exportar PDF</button>
-            </div>
-          </div>
-        </div>
-        <div class="card">
-          <h3>Menú de catálogos</h3>
-          <div class="cat-grid">
-            <button class="card cat-card" data-act="go:catalog"><i class="fa-solid fa-landmark ico" aria-hidden="true"></i><strong>Colecciones</strong><small>Objetos / piezas de museo</small></button>
-            <button class="card cat-card" data-act="stub:Tipos"><i class="fa-solid fa-tag ico" aria-hidden="true"></i><strong>Tipos</strong><small>Pintura, escultura…</small></button>
-            <button class="card cat-card" data-act="stub:Ubicaciones"><i class="fa-solid fa-location-dot ico" aria-hidden="true"></i><strong>Ubicaciones</strong><small>Sala, rack, caja…</small></button>
-            <button class="card cat-card" data-act="stub:Adquisiciones"><i class="fa-solid fa-handshake ico" aria-hidden="true"></i><strong>Adquisiciones</strong><small>Donación, compra…</small></button>
-            <button class="card cat-card" data-act="stub:Trayectorias"><i class="fa-solid fa-compass ico" aria-hidden="true"></i><strong>Trayectorias</strong><small>Exposiciones y préstamos</small></button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ---------- INDEX CATÁLOGO ---------- -->
-      <div id="v-catalog" class="hidden">
-        <div class="page-head">
-          <div><div class="crumbs">Catálogos / Colecciones</div><h2>Colecciones</h2></div>
-          <button class="btn btn-primary" data-act="newpiece"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva pieza</button>
-        </div>
-        <div class="toolbar">
-          <input class="input" id="q" type="search" placeholder="Buscar por nombre, autor, época…" aria-label="Buscar">
-          <select class="sel-inline" id="fTipo" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
-          <select class="sel-inline" id="fCal" aria-label="Filtrar por calidad de imagen"><option value="">Cualquier calidad de imagen</option><option>Alta</option><option>Media</option><option>Baja</option></select>
-          <span class="grow"></span>
-          <button class="btn btn-secondary btn-sm" data-act="export:Excel (.xlsx)">Exportar</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr>
-              <th class="tr">ID</th><th class="tl">Nombre</th><th class="tl">Tipo</th><th class="tl">Autor</th><th class="tl">Época</th><th class="tl">Ubicación</th>
-              <th class="tr">Alto (cm)</th><th class="tr">Ancho (cm)</th><th class="tc">Calidad img.</th><th class="tc">Últ. movimiento</th><th class="tc"><span class="sr">Acciones</span></th>
-            </tr></thead>
-            <tbody id="tbody"></tbody>
-          </table>
-        </div>
-        <div class="table-foot">
-          <div class="legend"><span><i style="background:var(--danger-bg);border:1px solid var(--danger)"></i>Imagen de baja calidad</span><span><i style="background:var(--warn-bg);border:1px solid var(--warn)"></i>Sin ubicación / calidad media</span></div>
-          <span id="count"></span><div class="pagination"><button class="btn btn-secondary btn-sm" id="prevPage" type="button" disabled>Anterior</button><button class="btn btn-secondary btn-sm" id="nextPage" type="button" disabled>Siguiente</button></div>
-        </div>
-      </div>
-
-      <!-- ---------- FORMULARIO ---------- -->
-      <div id="v-form" class="hidden">
-        <div class="page-head">
-          <div><div class="crumbs">Catálogos / Colecciones / <span id="fCrumb">Nueva pieza</span></div><h2 id="fTitle">Nueva pieza</h2></div>
-          <button type="button" class="btn btn-danger-outline hidden" id="btnBaja">Dar de baja</button>
-        </div>
-        <form id="pieceForm" novalidate autocomplete="off">
-          <div id="formFields"></div>
-          <fieldset>
-            <legend>Trayectoria</legend>
-            <p class="hint" style="margin:4px 0 12px">Exposiciones, préstamos o traslados de la pieza (tabla <code>trayectoria</code>).</p>
-            <div id="trayList"></div>
-            <button type="button" class="btn btn-secondary btn-sm" id="addTray" style="margin-bottom:12px"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar movimiento</button>
-          </fieldset>
-          <div class="actionbar">
-            <span class="hint"><span class="kbd">Enter</span> guarda · <span class="kbd">Esc</span> cancela · <span class="req" style="color:var(--danger)">*</span> obligatorio</span>
-            <div class="right">
-              <button type="button" class="btn btn-secondary" id="btnCancel">Cancelar</button>
-              <button type="submit" class="btn btn-primary" id="btnSave" disabled>Guardar pieza</button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </main>
-    <div class="band-v side-band" aria-hidden="true"></div>
-  </div>
+  <div class="band-h"></div>
+  <main class="welcome-card card">
+    <div class="crumbs">Acceso seguro / Inicio</div>
+    <h1>Sesión iniciada</h1>
+    <p>La autenticación está activa. Los módulos de colecciones, catálogos y reportes se incorporarán después de completar las reglas de autorización.</p>
+    <div class="auth-user" id="current-role"></div>
+    <p class="hint">Esta es la base protegida de la aplicación. Ningún módulo de negocio se carga sin una sesión válida.</p>
+  </main>
 </section>
-
-<!-- Drawer detalle -->
-<div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Detalle de pieza">
-  <header><h3 id="dwTitle">Detalle</h3><button class="icon-btn" id="dwClose" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
-  <div class="body" id="dwBody"></div>
-  <footer><button class="btn btn-secondary" id="dwHist">Ver historial</button><button class="btn btn-primary" id="dwEdit">Editar</button></footer>
-</aside>
-<div id="kebabMenu" class="hidden" role="menu"></div>
-
-<!-- Diálogos -->
-<dialog id="dlgForgot"><form method="dialog" id="fForgot">
-  <h2>Recuperar contraseña</h2><p class="hint">Te enviaremos instrucciones (flujo por definir con el backend).</p>
-  <div class="field" style="margin-top:14px"><label for="fg-user">Usuario o correo</label><input class="input" id="fg-user" required></div>
-  <div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button class="btn btn-primary" type="submit" data-act="toast:Instrucciones enviadas (simulado)">Enviar</button></div>
-</form></dialog>
-<dialog id="dlgRegister"><form method="dialog" id="fReg">
-  <h2>Crear cuenta</h2>
-  <div class="field" style="margin-top:12px"><label for="rg-name">Nombre completo</label><input class="input" id="rg-name"></div>
-  <div class="field"><label for="rg-user">Nombre de usuario</label><input class="input" id="rg-user"></div>
-  <div class="field"><label for="rg-pass">Contraseña</label><input class="input" id="rg-pass" type="password"></div>
-  <div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Registrarme</button></div>
-</form></dialog>
-<dialog id="dlgDelete"><form method="dialog" id="fDel">
-  <h2 style="color:var(--danger)">Dar de baja la pieza</h2>
-  <p>Vas a dar de baja <b id="delName"></b>. Esta acción afecta inventario y trayectoria.</p>
-  <label class="check"><input type="checkbox" id="delOk"><span>Entiendo que esta acción no se puede deshacer.</span></label>
-  <div class="actions"><button type="button" class="btn btn-secondary" data-close>Cancelar</button><button class="btn btn-danger" type="submit" id="delBtn" disabled>Sí, dar de baja</button></div>
-</form></dialog>
-
-<div id="toast" role="status" aria-live="polite"></div>
-
-<!-- Loader -->
-<div id="loader" aria-hidden="true">
-  <div class="loader-box"><div class="loader-strip" id="strip"><div class="layer a" id="layA"></div><div class="layer b" id="layB"></div></div><p>Cargando…</p></div>
-</div>
-
 <script>
-/* =========================================================
-   CONFIGURACIÓN DEL LOADER  (ajusta según tus PNG)
-   ========================================================= */
-const LOADER_CFG = {
-  PERIODO_PNG_PX: 266,
-  PERIODO_FALLBACK_PX: 24,
-  VEL_MIN: 0.22,
-  VEL_MAX: 2.6,
-  DURACION_MS: 1900
-};
+'use strict';
+const $=selector=>document.querySelector(selector);
+const loginSection=$('#s-login');
+const appSection=$('#s-app');
+const statusNode=$('#auth-status');
+const submitButton=$('#auth-submit');
 
-const $ = (s, r=document) => r.querySelector(s);
-const $$ = (s, r=document) => [...r.querySelectorAll(s)];
-
-/* ---------- Detección de assets (usa respaldo si faltan) ---------- */
-function probe(cls, urls){
-  return new Promise(res=>{
-    let i=0;(function next(){
-      if(i>=urls.length) return res(false);
-      const img=new Image(), u=urls[i++];
-      img.onload=()=>{document.documentElement.classList.add(cls);res(u)};
-      img.onerror=next; img.src=u;
-    })();
-  });
+function csrfToken(){
+  const match=document.cookie.split('; ').find(row=>row.startsWith('intervenciones_csrf='));
+  return match?decodeURIComponent(match.split('=').slice(1).join('=')):'';
 }
-probe('has-fondo1',['assets/images/fondo1.jpg']);
-probe('has-lateral',['assets/images/disenio_lateral.png']);
-probe('has-horizontal',['assets/images/diseño_horizontal.png']);
-probe('has-diagA',['assets/images/h_diagA.png']);
-probe('has-diagB',['assets/images/g_diagB.png','assets/images/h_diagB.png']).then(u=>{ if(u) document.documentElement.style.setProperty('--diagB-url',`url("${u}")`); });
-
-/* ---------- Tema claro / oscuro ---------- */
-function setTheme(t){
-  document.documentElement.dataset.theme=t;
-  // Intercambio de icono FA (moon = claro, sun = oscuro)
-  $('#themeIcon').className = (t==='dark') ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-  $('#themeLabel').textContent = (t==='dark') ? 'Modo claro' : 'Modo oscuro';
-  try{localStorage.setItem('wf-theme',t)}catch(e){}
-}
-let saved=null; try{saved=localStorage.getItem('wf-theme')}catch(e){}
-setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-$('#themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-
-/* ---------- Toast ---------- */
-let toastT;
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
-
-/* =========================================================
-   LOADER: dos bandas en sentidos opuestos.
-   ========================================================= */
-const loader=$('#loader'), layA=$('#layA'), layB=$('#layB'), strip=$('#strip');
-let raf=0,phase=0,lastT=0;
-function periodPx(){
-  const hasImg=document.documentElement.classList.contains('has-diagA');
-  return hasImg ? LOADER_CFG.PERIODO_PNG_PX*(strip.clientHeight/266) : LOADER_CFG.PERIODO_FALLBACK_PX;
-}
-function tick(t){
-  const dt=Math.min((t-lastT)/1000,.05); lastT=t;
-  const P=periodPx();
-  const rel=((phase%P)+P)%P;
-  const m=Math.min(rel,P-rel)/(P/2);
-  const ease=m*m*(3-2*m);
-  const speed=(LOADER_CFG.VEL_MIN+(LOADER_CFG.VEL_MAX-LOADER_CFG.VEL_MIN)*ease)*P;
-  phase+=speed*dt;
-  layA.style.backgroundPositionX=( phase/2)+'px';
-  layB.style.backgroundPositionX=(-phase/2)+'px';
-  raf=requestAnimationFrame(tick);
-}
-function showLoader(){loader.classList.add('on');loader.setAttribute('aria-hidden','false');phase=periodPx()*.4;lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
-function hideLoader(){loader.classList.remove('on');loader.setAttribute('aria-hidden','true');cancelAnimationFrame(raf)}
-function withLoader(fn,ms=LOADER_CFG.DURACION_MS){showLoader();setTimeout(()=>{hideLoader();fn&&fn()},ms)}
-
-/* =========================================================
-   NAVEGACIÓN
-   ========================================================= */
-function show(view){
-  ['dash','catalog','form'].forEach(v=>$('#v-'+v).classList.toggle('hidden',v!==view));
-  $$('[data-nav]').forEach(b=>b.removeAttribute('aria-current'));
-  const nav=$(`[data-nav="${view==='form'?'catalog':view}"]`); if(nav) nav.setAttribute('aria-current','page');
-  window.scrollTo({top:0});
-  if(view==='form') setTimeout(()=>$('#f-nombre')?.focus(),50);
-}
-function openApp(){$('#s-login').classList.add('hidden');$('#s-app').classList.remove('hidden');show('dash');renderChart()}
-function logout(){$('#s-app').classList.add('hidden');$('#s-login').classList.remove('hidden');$('#lg-user').focus()}
-const view=()=>['dash','catalog','form'].find(v=>!$('#v-'+v).classList.contains('hidden'));
-
-/* Delegación: cualquier botón con data-act dispara el loader antes de actuar */
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]'); if(!b||b.disabled) return;
-  const [a,...rest]=b.dataset.act.split(':'), arg=rest.join(':');
-  const run={
-    go:()=>show(arg), logout, newpiece:()=>toast('El alta se habilitará cuando terminemos la API de escritura'),
-    export:()=>toast('Reporte '+arg+' generado (simulado)'),
-    stub:()=>toast('«'+arg+'»: fuera del alcance de este wireframe'),
-    toast:()=>toast(arg)
-  }[a];
-  if(a==='toast'){ return; }
-  withLoader(run);
-});
-$$('[data-dialog]').forEach(b=>b.onclick=()=>{const d=$('#'+b.dataset.dialog);d.showModal();$('input',d)?.focus()});
-$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-
-/* =========================================================
-   LOGIN
-   ========================================================= */
-$('#eye').onclick=()=>{
-  const p=$('#lg-pass'), reveal=p.type==='password';
-  p.type=reveal?'text':'password';
-  // Intercambio de icono FA dentro del botón
-  $('#eye i').className = reveal ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
-  $('#eye').setAttribute('aria-pressed',reveal);
-  $('#eye').setAttribute('aria-label',reveal?'Ocultar contraseña':'Mostrar contraseña');
-};
-$('#loginForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  let ok=true;
-  [['lg-user','Ingresa tu usuario'],['lg-pass','Ingresa tu contraseña']].forEach(([id,msg])=>{
-    const el=$('#'+id), bad=!el.value.trim();
-    $('#'+id+'-err').textContent=bad?msg:''; el.closest('.field').classList.toggle('invalid',bad); if(bad)ok=false;
-  });
-  if(ok) withLoader(openApp);
-});
-$('#fForgot').addEventListener('submit',e=>{e.preventDefault();$('#dlgForgot').close();withLoader(()=>toast('Instrucciones enviadas (simulado)'))});
-$('#fReg').addEventListener('submit',e=>{e.preventDefault();$('#dlgRegister').close();withLoader(()=>toast('Cuenta creada (simulado)'))});
-
-/* =========================================================
-   DASHBOARD · gráfica SVG
-   ========================================================= */
-$('#today').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-const CHART={
-  tipo:[['Pintura',410],['Escultura',220],['Cerámica',305],['Textil',140],['Fotografía',130],['Documento',79]],
-  epoca:[['Prehispánica',350],['Virreinal',280],['Siglo XIX',310],['Siglo XX',250],['Contemp.',94]],
-  adq:[['Donación',520],['Compra',310],['Comodato',150],['Transfer.',190],['Hallazgo',114]]
-};
-function renderChart(){
-  const data=CHART[$('#chartSel').value], W=620,H=270,pad={l:38,r:10,t:16,b:40};
-  const max=Math.ceil(Math.max(...data.map(d=>d[1]))/100)*100, bw=(W-pad.l-pad.r)/data.length;
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfica de barras de piezas">`;
-  for(let i=0;i<=4;i++){const y=pad.t+(H-pad.t-pad.b)*i/4;s+=`<line class="grid" x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}"/><text x="${pad.l-6}" y="${y+4}" text-anchor="end">${Math.round(max*(1-i/4))}</text>`}
-  data.forEach(([k,v],i)=>{
-    const h=(H-pad.t-pad.b)*v/max, x=pad.l+i*bw+bw*.18, y=H-pad.b-h;
-    s+=`<rect class="bar" x="${x}" y="${y}" width="${bw*.64}" height="${h}" rx="5"><title>${k}: ${v}</title></rect><text class="val" x="${x+bw*.32}" y="${y-5}" text-anchor="middle">${v}</text><text x="${x+bw*.32}" y="${H-pad.b+16}" text-anchor="middle">${k}</text>`;
-  });
-  $('#chart').innerHTML=s+'</svg>';
-}
-$('#chartSel').onchange=renderChart;
-
-/* =========================================================
-   CATÁLOGO · datos reales desde la API
-   ========================================================= */
-let TIPOS=[];
-const ADQS=['Donación','Compra','Comodato','Transferencia','Hallazgo'];
-let OBJ=[];
-let current=null;
-let catalogPage=0;
-const PAGE_SIZE=25;
-let catalogTotal=0;
-let catalogRequest=0;
-let searchTimer=null;
-
-function escapeHTML(value){
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[ch]));
-}
-function displayValue(value,digits=1){
-  if(value===null||value===undefined||value==='') return '—';
-  const n=Number(value);
-  return Number.isFinite(n)?n.toFixed(digits):'—';
-}
-async function apiGet(path){
-  const response=await fetch(path,{headers:{Accept:'application/json'}});
-  let payload;
-  try{payload=await response.json()}catch(_){payload=null}
+async function requestJSON(url,options={}){
+  const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
+  if(response.status===204)return {ok:true,data:null};
+  let payload={};
+  try{payload=await response.json()}catch(_){}
   if(!response.ok){
-    const message=payload?.error?.message || 'No fue posible consultar el servidor';
-    throw new Error(message);
+    const error=new Error(payload?.error?.message||'No fue posible completar la solicitud');
+    error.status=response.status;
+    throw error;
   }
   return payload;
 }
-function catalogParams(){
-  const params=new URLSearchParams();
-  const q=$('#q').value.trim();
-  const type=$('#fTipo').value;
-  const quality=$('#fCal').value;
-  if(q) params.set('q',q);
-  if(type) params.set('tipo_id',type);
-  if(quality) params.set('calidad_imagen',quality);
-  params.set('limit',PAGE_SIZE);
-  params.set('offset',catalogPage*PAGE_SIZE);
-  return params;
+function showLogin(message=''){
+  appSection.style.display='none';
+  loginSection.style.display='flex';
+  statusNode.textContent=message;
+  $('#lg-pass').value='';
 }
-function renderCatalogRows(items){
-  $('#tbody').innerHTML=items.map(item=>{
-    const quality=item.calidad_imagen||'—';
-    const qualityClass=quality==='Baja'?'low':quality==='Media'?'warn':'ok';
-    const qualityAlert=quality==='Baja'?'alert-low':quality==='Media'?'alert-mid':'';
-    const noLocation=!item.ubicacion;
-    return `<tr data-id="${item.id_objeto}">
-      <td class="tr">${item.id_objeto}</td>
-      <td class="tl"><b style="font-weight:500">${escapeHTML(item.nombre||'Sin nombre')}</b></td>
-      <td class="tl">${escapeHTML(item.tipo||'—')}</td>
-      <td class="tl">${escapeHTML(item.autor||'—')}</td>
-      <td class="tl">${escapeHTML(item.epoca||'—')}</td>
-      <td class="tl ${noLocation?'alert-mid':''}">${noLocation?'Sin asignar':escapeHTML(item.ubicacion)}</td>
-      <td class="tr">${displayValue(item.largo_alto)}</td>
-      <td class="tr">${displayValue(item.ancho)}</td>
-      <td class="tc ${qualityAlert}"><span class="pill ${qualityClass}">${escapeHTML(quality)}</span></td>
-      <td class="tc">${escapeHTML(item.ultimo_movimiento||'—')}</td>
-      <td class="tc"><button class="icon-btn kebab" aria-label="Acciones de ${escapeHTML(item.nombre||'pieza')}" aria-haspopup="menu"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button></td>
-    </tr>`;
-  }).join('') || `<tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">No hay piezas que coincidan con la consulta.</td></tr>`;
+function showApp(user){
+  loginSection.style.display='none';
+  appSection.style.display='flex';
+  $('#current-user').textContent=user.nombre+' · '+user.email;
+  $('#current-role').textContent='Rol: '+user.nombre_rol;
 }
-function updatePagination(){
-  const from=catalogTotal===0?0:catalogPage*PAGE_SIZE+1;
-  const to=Math.min((catalogPage+1)*PAGE_SIZE,catalogTotal);
-  $('#count').textContent=`Mostrando ${from}–${to} de ${catalogTotal}`;
-  $('#prevPage').disabled=catalogPage===0;
-  $('#nextPage').disabled=(catalogPage+1)*PAGE_SIZE>=catalogTotal;
-}
-async function loadCatalog(){
-  const request=++catalogRequest;
-  $('#tbody').innerHTML='<tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">Cargando colecciones…</td></tr>';
-  $('#count').textContent='Consultando catálogo…';
+async function checkSession(){
   try{
-    const payload=await apiGet('/api/v1/objetos?'+catalogParams().toString());
-    if(request!==catalogRequest)return;
-    OBJ=Array.isArray(payload.data)?payload.data:[];
-    catalogTotal=Number(payload.pagination?.total||0);
-    renderCatalogRows(OBJ);
-    updatePagination();
+    const payload=await requestJSON('/api/v1/auth/me');
+    showApp(payload.data);
   }catch(error){
-    if(request!==catalogRequest)return;
-    OBJ=[];
-    $('#tbody').innerHTML=`<tr><td colspan="11" class="tc" style="height:90px;color:var(--danger)">${escapeHTML(error.message)}. Intenta recargar el catálogo.</td></tr>`;
-    $('#count').textContent='No se pudo cargar el catálogo';
-    $('#prevPage').disabled=true;$('#nextPage').disabled=true;
-    toast('Error al consultar las colecciones');
+    showLogin(error.status===401?'Inicia sesión para continuar.':'No fue posible validar la sesión.');
   }
 }
-async function loadTypes(){
+$('#loginForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  statusNode.textContent='';
+  const email=$('#lg-email').value.trim();
+  const password=$('#lg-pass').value;
+  if(!email||!password){statusNode.textContent='Escribe tu correo y contraseña.';return;}
+  submitButton.disabled=true;
+  submitButton.textContent='Verificando…';
   try{
-    const payload=await apiGet('/api/v1/catalogos/tipos');
-    TIPOS=Array.isArray(payload.data)?payload.data:[];
-    const options=TIPOS.map(t=>`<option value="${t.id_tipo}">${escapeHTML(t.nombre)}</option>`).join('');
-    $('#fTipo').innerHTML='<option value="">Todos los tipos</option>'+options;
-    const formType=$('#f-id_tipo');
-    if(formType) formType.innerHTML='<option value="">Seleccionar…</option>'+options;
+    const payload=await requestJSON('/api/v1/auth/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({email,password})
+    });
+    showApp(payload.data);
+    $('#lg-pass').value='';
   }catch(error){
-    toast('No fue posible cargar el catálogo de tipos');
+    statusNode.textContent=error.status===429?'Demasiados intentos. Espera antes de volver a intentar.':error.message;
+  }finally{
+    submitButton.disabled=false;
+    submitButton.textContent='Entrar';
   }
-}
-function renderTable(){catalogPage=0;loadCatalog()}
-$('#q').addEventListener('input',()=>{
-  clearTimeout(searchTimer);
-  searchTimer=setTimeout(()=>{catalogPage=0;loadCatalog()},300);
 });
-['fTipo','fCal'].forEach(id=>$('#'+id).addEventListener('change',renderTable));
-$('#prevPage').onclick=()=>{if(catalogPage>0){catalogPage--;loadCatalog()}};
-$('#nextPage').onclick=()=>{if((catalogPage+1)*PAGE_SIZE<catalogTotal){catalogPage++;loadCatalog()}};
-$('#tbody').addEventListener('click',e=>{
-  const tr=e.target.closest('tr[data-id]');if(!tr)return;
-  if(e.target.closest('.kebab')){openKebab(e.target.closest('.kebab'),tr.dataset.id);e.stopPropagation();return}
-  openDrawer(tr.dataset.id);
-});
-function byId(id){return OBJ.find(item=>String(item.id_objeto)===String(id))}
-const km=$('#kebabMenu');
-function openKebab(btn,id){
-  const r=btn.getBoundingClientRect();
-  km.innerHTML='<button data-k="ver">Ver detalle</button>';
-  km.dataset.id=id;km.classList.remove('hidden');
-  km.style.top=Math.min(r.bottom+4,innerHeight-100)+'px';
-  km.style.left=Math.max(8,r.right-190)+'px';
-  $('button',km).focus();
-}
-km.addEventListener('click',e=>{
-  if(e.target.dataset.k!=='ver')return;
-  const id=km.dataset.id;km.classList.add('hidden');openDrawer(id);
-});
-document.addEventListener('click',e=>{if(!e.target.closest('#kebabMenu'))km.classList.add('hidden')});
-
-function openDrawer(id){
-  const item=byId(id);if(!item)return;
-  current=id;
-  $('#dwTitle').textContent=item.nombre||'Detalle de pieza';
-  const location=item.ubicacion||'<span class="pill warn">Sin asignar</span>';
-  const dims=[item.largo_alto,item.ancho].map(v=>v===null||v===undefined?'—':displayValue(v)).join(' × ');
-  $('#dwBody').innerHTML=`<dl class="kv">
-    <dt>ID objeto</dt><dd>${item.id_objeto}</dd>
-    <dt>Tipo</dt><dd>${escapeHTML(item.tipo||'—')}</dd>
-    <dt>Autor</dt><dd>${escapeHTML(item.autor||'—')}</dd>
-    <dt>Época</dt><dd>${escapeHTML(item.epoca||'—')}</dd>
-    <dt>Ubicación actual</dt><dd>${location.startsWith('<span')?location:escapeHTML(location)}</dd>
-    <dt>Alto / largo</dt><dd>${dims.split(' × ')[0]} cm</dd>
-    <dt>Ancho</dt><dd>${dims.split(' × ')[1]} cm</dd>
-    <dt>Calidad de imagen</dt><dd>${escapeHTML(item.calidad_imagen||'—')}</dd>
-    <dt>Último movimiento</dt><dd>${escapeHTML(item.ultimo_movimiento||'—')}</dd>
-  </dl><h3 style="font-size:1.05rem;margin-bottom:8px">Trayectoria</h3>
-  <p class="hint">La consulta del historial de movimientos se incorporará en el siguiente endpoint.</p>`;
-  $('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#scrim').classList.add('on');$('#dwClose').focus();
-}
-function closeDrawer(){$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#scrim').classList.remove('on')}
-$('#dwClose').onclick=closeDrawer;$('#scrim').onclick=closeDrawer;
-$('#dwEdit').disabled=true;$('#dwEdit').title='La edición se habilitará cuando esté disponible la API de escritura';
-$('#dwHist').disabled=true;$('#dwHist').title='El endpoint de historial está pendiente';
-$('#dwEdit').onclick=()=>toast('La edición todavía no está habilitada');
-$('#dwHist').onclick=()=>toast('El historial detallado estará disponible próximamente');
-$('#btnBaja').disabled=true;
-$('#fDel').addEventListener('submit',e=>{e.preventDefault();toast('La baja todavía no está habilitada')});
-$('#btnBaja').onclick=()=>toast('La baja todavía no está habilitada');
-
-loadTypes();
-loadCatalog();
-
-/* =========================================================
-   FORMULARIO · generado desde la estructura de la tabla `objeto`
-   ========================================================= */
-const FIELDS=[
- ['Identificación',[
-  ['id_objeto','ID de objeto','text','c3',{ro:1,ph:'Se asigna al guardar'}],
-  ['nombre','Nombre de la pieza','text','c9',{req:1}],
-  ['tema','Tema','text','c6'],
-  ['id_tipo','Tipo','select','c3',{req:1,opts:TIPOS}],
-  ['inventario_anterior','Inventario anterior','text','c3'],
-  ['folio_real_imagen','Folio real de imagen','text','c4']]],
- ['Autoría',[['primer_autor','Primer autor','text','c4'],['segundo_autor','Segundo autor','text','c4'],['tercer_autor','Tercer autor','text','c4']]],
- ['Materia prima y técnica',[
-  ['prima_principal','Materia prima principal','text','c4'],['prima_secundaria','Materia prima secundaria','text','c4'],['prima_terciaria','Materia prima terciaria','text','c4'],
-  ['tecnica_principal','Técnica principal','text','c4'],['tecnica_secundaria','Técnica secundaria','text','c4'],['tecnica_terciaria','Técnica terciaria','text','c4']]],
- ['Época y origen',[['epoca','Época','text','c4'],['origen','Origen','text','c8']]],
- ['Dimensiones (cm)',[['largo_alto','Largo / alto','number','c3',{num:1}],['ancho','Ancho','number','c3',{num:1}],['espesor','Espesor','number','c3',{num:1}],['diametro','Diámetro','number','c3',{num:1}]]],
- ['Descripción',[['inscripcion','Inscripción','textarea','c12'],['descripcion','Descripción','textarea','c12'],['anotacion','Anotación','textarea','c12']]],
- ['Ubicación en resguardo',[['sala','Sala','text','c4'],['almacen','Almacén','text','c4'],['rack','Rack','text','c4'],['contenedor','Contenedor','text','c4'],['charola','Charola','text','c4'],['caja','Caja','text','c4']]],
- ['Adquisición e imagen',[['id_adquisicion','Forma de adquisición','select','c4',{req:1,opts:ADQS}],['calidad_imagen','Calidad de imagen','select','c4',{opts:['Alta','Media','Baja']}],['ubicacion_imagen','Ubicación de la imagen','text','c4',{ph:'Ruta o URL'}]]]
-];
-$('#formFields').innerHTML=FIELDS.map(([leg,fs])=>`<fieldset><legend>${leg}</legend><div class="grid12">${fs.map(([id,label,type,cls,o={}])=>{
-  const ctl=type==='select'?`<select id="f-${id}" name="${id}" ${o.req?'required':''}><option value="">Seleccionar…</option>${o.opts.map(x=>`<option>${x}</option>`).join('')}</select>`
-   :type==='textarea'?`<textarea id="f-${id}" name="${id}"></textarea>`
-   :`<input class="input" id="f-${id}" name="${id}" type="${type}" ${o.num?'min="0" step="0.01" inputmode="decimal"':''} ${o.req?'required':''} ${o.ro?'readonly tabindex="-1"':''} ${o.ph?`placeholder="${o.ph}"`:''}>`;
-  return `<div class="field ${cls}"><label for="f-${id}">${label}${o.req?' <span class="req">*</span>':''}</label>${ctl}<span class="err" id="e-${id}"></span></div>`}).join('')}</div></fieldset>`).join('');
-loadTypes(); // Actualiza el select de tipos después de construir el formulario.
-
-
-/* Trayectoria (repetidor) */
-let trayN=0;
-function addTray(v=['','','']){
-  const n=trayN++;
-  const d=document.createElement('div'); d.className='tray-row'; d.dataset.n=n;
-  d.innerHTML=`<div class="field"><label for="t-i${n}">Fecha de inicio</label><input class="input" type="date" id="t-i${n}" value="${v[0]}"></div>
-  <div class="field"><label for="t-f${n}">Fecha de término</label><input class="input" type="date" id="t-f${n}" value="${v[1]}"><span class="err" id="t-e${n}"></span></div>
-  <div class="field"><label for="t-d${n}">Destino</label><input class="input" id="t-d${n}" value="${v[2]}"></div>
-  <div class="field"><label>&nbsp;</label><button type="button" class="icon-btn" aria-label="Quitar movimiento" data-rm><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div>`;
-  $('#trayList').appendChild(d);
-}
-$('#addTray').onclick=()=>{addTray();$('#trayList .tray-row:last-child input').focus()};
-$('#trayList').addEventListener('click',e=>{if(e.target.closest('[data-rm]'))e.target.closest('.tray-row').remove()});
-
-/* Validación inline (on-blur / input) */
-function validate(el){
-  const f=el.closest('.field'); if(!f) return true;
-  const err=f.querySelector('.err'); let msg='';
-  if(el.required && !el.value.trim()) msg='Este campo es obligatorio';
-  else if(el.type==='number' && el.value!=='' && Number(el.value)<0) msg='No puede ser negativo';
-  else if(el.id.startsWith('t-f')){const i=$('#t-i'+el.id.slice(3));if(i.value&&el.value&&el.value<i.value)msg='El término es anterior al inicio'}
-  if(err) err.textContent=msg;
-  f.classList.toggle('invalid',!!msg); f.classList.toggle('valid',!msg&&!!el.value&&el.required);
-  return !msg;
-}
-function formOk(){
-  const all=$$('#pieceForm input:not([readonly]),#pieceForm select,#pieceForm textarea');
-  let ok=true; all.forEach(el=>{
-    if(el.required&&!el.value.trim())ok=false;
-    if(el.type==='number'&&el.value!==''&&Number(el.value)<0)ok=false;
-    if(el.id.startsWith('t-f')){const i=$('#t-i'+el.id.slice(3));if(i.value&&el.value&&el.value<i.value)ok=false}
-  });
-  $('#btnSave').disabled=!ok; return ok;
-}
-$('#pieceForm').addEventListener('focusout',e=>{if(e.target.matches('input,select,textarea')){validate(e.target);formOk()}});
-$('#pieceForm').addEventListener('input',e=>{if(e.target.closest('.field.invalid'))validate(e.target);formOk()});
-$('#pieceForm').addEventListener('change',formOk);
-
-let formId=null;
-function openForm(id){
-  formId=id; const r=id&&byId(id);
-  $('#pieceForm').reset(); $$('#pieceForm .field').forEach(f=>f.classList.remove('invalid','valid')); $$('#pieceForm .err').forEach(e=>e.textContent='');
-  $('#trayList').innerHTML=''; trayN=0;
-  $('#fTitle').textContent=r?'Editar pieza':'Nueva pieza'; $('#fCrumb').textContent=r?'Editar · '+r[1]:'Nueva pieza';
-  $('#btnBaja').classList.toggle('hidden',!r);
-  $('#btnSave').textContent=r?'Guardar cambios':'Guardar pieza';
-  if(r){
-    $('#f-id_objeto').value=r[0]; $('#f-nombre').value=r[1]; $('#f-id_tipo').value=r[2]; $('#f-primer_autor').value=r[3]==='—'?'':r[3];
-    $('#f-epoca').value=r[4]; $('#f-largo_alto').value=r[6]; $('#f-ancho').value=r[7]; $('#f-calidad_imagen').value=r[8];
-    $('#f-id_adquisicion').value='Donación'; TRAY.forEach(t=>addTray(t.slice(0,3)));
+$('#logoutBtn').addEventListener('click',async()=>{
+  const token=csrfToken();
+  try{
+    await requestJSON('/api/v1/auth/logout',{
+      method:'POST',
+      headers:{'X-CSRF-Token':token,'Accept':'application/json'}
+    });
+  }catch(error){
+    if(error.status!==401){alert('No fue posible cerrar la sesión en el servidor.');return;}
   }
-  show('form'); formOk();
-}
-function trySave(){
-  $$('#pieceForm input:not([readonly]),#pieceForm select').forEach(validate);
-  if(!formOk()){const bad=$('#pieceForm .invalid input,#pieceForm .invalid select');bad&&bad.focus();toast('Revisa los campos marcados');return}
-  withLoader(()=>{show('catalog');toast('Pieza guardada (simulado)')});
-}
-$('#pieceForm').addEventListener('submit',e=>{e.preventDefault();trySave()});
-$('#btnCancel').onclick=()=>withLoader(()=>show('catalog'));
-
-/* Atajos: Enter guarda (excepto en textarea/botones) · Esc cancela */
-document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')) return;
-  if(e.key==='Escape'){
-    if(!km.classList.contains('hidden')){km.classList.add('hidden');return}
-    if($('#drawer').classList.contains('open')){closeDrawer();return}
-    if(view()==='form'&&!loader.classList.contains('on')) show('catalog');
-  }
-  if(e.key==='Enter'&&view()==='form'&&e.target.matches('input,select')&&!e.target.readOnly){e.preventDefault();trySave()}
+  showLogin('Has cerrado sesión.');
 });
+$('#eye').addEventListener('click',()=>{
+  const input=$('#lg-pass');
+  const visible=input.type==='password';
+  input.type=visible?'text':'password';
+  $('#eye').setAttribute('aria-pressed',String(visible));
+  $('#eye').setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');
+  $('#eye i').className=visible?'fa-solid fa-eye-slash':'fa-solid fa-eye';
+});
+$('#themeBtn').addEventListener('click',()=>{
+  const dark=document.documentElement.dataset.theme!=='dark';
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('#themeIcon').className=dark?'fa-solid fa-sun':'fa-solid fa-moon';
+  $('#themeLabel').textContent=dark?'Modo claro':'Modo oscuro';
+});
+checkSession();
 </script>
 </body>
 </html>
