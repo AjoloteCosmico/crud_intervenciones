@@ -15,6 +15,7 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/auth"
+	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/handlers"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/migrations"
 )
 
@@ -74,9 +75,13 @@ func main() {
 
 	apiMux := http.NewServeMux()
 	authService.RegisterPublic(apiMux)
-	// Authentication endpoints are the only public /api/v1 routes.
-	// Every future business route must be mounted behind RequireSession.
-	apiMux.Handle("/api/v1/", authService.RequireSession(http.NotFoundHandler()))
+
+	// Business endpoints are registered separately and protected as a group.
+	// Public auth endpoints above remain directly reachable.
+	businessMux := http.NewServeMux()
+	handlers.Register(businessMux, db)
+	handlers.RegisterMovements(businessMux, db)
+	apiMux.Handle("/api/v1/", authService.RequireSession(businessMux))
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/v1/", apiMux)
