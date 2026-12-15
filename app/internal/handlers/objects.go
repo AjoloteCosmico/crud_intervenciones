@@ -3,11 +3,14 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
+	"io"
 	"fmt"
 	"net/http"
-	"errors"
 	"strconv"
 	"strings"
+
+	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/auth"
 )
 
 type objectItem struct {
@@ -86,6 +89,47 @@ type objectDetail struct {
 	AdquisicionID *int64 `json:"id_adquisicion"`
 }
 
+func RegisterObjectWrites(mux *http.ServeMux, db *sql.DB) {
+	mux.HandleFunc("POST /api/v1/objetos", func(w http.ResponseWriter, r *http.Request) {
+		if !requireEditor(w, r) { return }
+		createObject(w, r, db)
+	})
+	mux.HandleFunc("PUT /api/v1/objetos/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if !requireEditor(w, r) { return }
+		updateObject(w, r, db)
+	})
+}
+
+func requireEditor(w http.ResponseWriter, r *http.Request) bool {
+	session, ok := auth.CurrentSession(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthenticated", "Se requiere una sesión activa")
+		return false
+	}
+	if session.RoleKey != "edicion" && session.RoleKey != "administrador" {
+		writeError(w, http.StatusForbidden, "forbidden", "No tienes permisos para modificar objetos")
+		return false
+	}
+	return true
+}
+
+func decodeRequest(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
+	defer r.Body.Close()
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(dst); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "El cuerpo JSON no es válido")
+		return false
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		writeError(w, http.StatusBadRequest, "invalid_request", "El cuerpo debe contener un solo objeto JSON")
+		return false
+	}
+	return true
+}
+
 func getObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -94,24 +138,23 @@ func getObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	var item objectDetail
-	var stringsValue [21]sql.NullString
+	var textValues [20]sql.NullString
 	var numbers [4]sql.NullFloat64
 	var ids [3]sql.NullInt64
 	err = db.QueryRowContext(r.Context(), `
 SELECT id_objeto, nombre, tema, primer_autor, segundo_autor, tercer_autor,
        prima_principal, prima_secundaria, prima_terciaria,
        tecnica_principal, tecnica_secundaria, tecnica_terciaria,
-       inscripcion, epoca, origen, largo_alto, ancho, espesor, diametro,
-       descripcion, anotacion, calidad_imagen, ubicacion_imagen,
-       inventario_anterior, folio_real_imagen, id_tipo, id_ubicacion, id_adquisicion
+       inscripcion, epoca, origen, descripcion, anotacion, calidad_imagen,
+       ubicacion_imagen, inventario_anterior, folio_real_imagen,
+       largo_alto, ancho, espesor, diametro, id_tipo, id_ubicacion, id_adquisicion
 FROM objeto WHERE id_objeto = $1`, id).Scan(
 		&item.ID,
-		&stringsValue[0], &stringsValue[1], &stringsValue[2], &stringsValue[3], &stringsValue[4],
-		&stringsValue[5], &stringsValue[6], &stringsValue[7], &stringsValue[8], &stringsValue[9],
-		&stringsValue[10], &stringsValue[11], &stringsValue[12], &stringsValue[13], &stringsValue[14],
+		&textValues[0], &textValues[1], &textValues[2], &textValues[3], &textValues[4],
+		&textValues[5], &textValues[6], &textValues[7], &textValues[8], &textValues[9],
+		&textValues[10], &textValues[11], &textValues[12], &textValues[13], &textValues[14],
+		&textValues[15], &textValues[16], &textValues[17], &textValues[18], &textValues[19],
 		&numbers[0], &numbers[1], &numbers[2], &numbers[3],
-		&stringsValue[15], &stringsValue[16], &stringsValue[17], &stringsValue[18],
-		&stringsValue[19], &stringsValue[20],
 		&ids[0], &ids[1], &ids[2],
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -123,34 +166,132 @@ FROM objeto WHERE id_objeto = $1`, id).Scan(
 		return
 	}
 
-	item.Nombre = stringPointer(stringsValue[0])
-	item.Tema = stringPointer(stringsValue[1])
-	item.PrimerAutor = stringPointer(stringsValue[2])
-	item.SegundoAutor = stringPointer(stringsValue[3])
-	item.TercerAutor = stringPointer(stringsValue[4])
-	item.PrimaPrincipal = stringPointer(stringsValue[5])
-	item.PrimaSecundaria = stringPointer(stringsValue[6])
-	item.PrimaTerciaria = stringPointer(stringsValue[7])
-	item.TecnicaPrincipal = stringPointer(stringsValue[8])
-	item.TecnicaSecundaria = stringPointer(stringsValue[9])
-	item.TecnicaTerciaria = stringPointer(stringsValue[10])
-	item.Inscripcion = stringPointer(stringsValue[11])
-	item.Epoca = stringPointer(stringsValue[12])
-	item.Origen = stringPointer(stringsValue[13])
+	textTargets := []*string{
+		&item.Nombre, &item.Tema, &item.PrimerAutor, &item.SegundoAutor, &item.TercerAutor,
+		&item.PrimaPrincipal, &item.PrimaSecundaria, &item.PrimaTerciaria,
+		&item.TecnicaPrincipal, &item.TecnicaSecundaria, &item.TecnicaTerciaria,
+		&item.Inscripcion, &item.Epoca, &item.Origen, &item.Descripcion, &item.Anotacion,
+		&item.CalidadImagen, &item.UbicacionImagen, &item.InventarioAnterior, &item.FolioRealImagen,
+	}
+	for i, value := range textValues {
+		*textTargets[i] = stringPointer(value)
+	}
 	item.LargoAlto = float64Pointer(numbers[0])
 	item.Ancho = float64Pointer(numbers[1])
 	item.Espesor = float64Pointer(numbers[2])
 	item.Diametro = float64Pointer(numbers[3])
-	item.Descripcion = stringPointer(stringsValue[15])
-	item.Anotacion = stringPointer(stringsValue[16])
-	item.CalidadImagen = stringPointer(stringsValue[17])
-	item.UbicacionImagen = stringPointer(stringsValue[18])
-	item.InventarioAnterior = stringPointer(stringsValue[19])
-	item.FolioRealImagen = stringPointer(stringsValue[20])
 	item.TipoID = int64Pointer(ids[0])
 	item.UbicacionID = int64Pointer(ids[1])
 	item.AdquisicionID = int64Pointer(ids[2])
 	writeJSON(w, http.StatusOK, map[string]any{"data": item})
+}
+
+type objectInput struct {
+	Nombre *string `json:"nombre"`
+	Tema *string `json:"tema"`
+	PrimerAutor *string `json:"primer_autor"`
+	SegundoAutor *string `json:"segundo_autor"`
+	TercerAutor *string `json:"tercer_autor"`
+	PrimaPrincipal *string `json:"prima_principal"`
+	PrimaSecundaria *string `json:"prima_secundaria"`
+	PrimaTerciaria *string `json:"prima_terciaria"`
+	TecnicaPrincipal *string `json:"tecnica_principal"`
+	TecnicaSecundaria *string `json:"tecnica_secundaria"`
+	TecnicaTerciaria *string `json:"tecnica_terciaria"`
+	Inscripcion *string `json:"inscripcion"`
+	Epoca *string `json:"epoca"`
+	Origen *string `json:"origen"`
+	LargoAlto *float64 `json:"largo_alto"`
+	Ancho *float64 `json:"ancho"`
+	Espesor *float64 `json:"espesor"`
+	Diametro *float64 `json:"diametro"`
+	Descripcion *string `json:"descripcion"`
+	Anotacion *string `json:"anotacion"`
+	CalidadImagen *string `json:"calidad_imagen"`
+	UbicacionImagen *string `json:"ubicacion_imagen"`
+	InventarioAnterior *string `json:"inventario_anterior"`
+	FolioRealImagen *string `json:"folio_real_imagen"`
+	TipoID *int64 `json:"id_tipo"`
+	UbicacionID *int64 `json:"id_ubicacion"`
+	AdquisicionID *int64 `json:"id_adquisicion"`
+}
+
+func (input objectInput) values() []any {
+	return []any{
+		input.Nombre, input.Tema, input.PrimerAutor, input.SegundoAutor, input.TercerAutor,
+		input.PrimaPrincipal, input.PrimaSecundaria, input.PrimaTerciaria,
+		input.TecnicaPrincipal, input.TecnicaSecundaria, input.TecnicaTerciaria,
+		input.Inscripcion, input.Epoca, input.Origen, input.LargoAlto, input.Ancho,
+		input.Espesor, input.Diametro, input.Descripcion, input.Anotacion,
+		input.CalidadImagen, input.UbicacionImagen, input.InventarioAnterior,
+		input.FolioRealImagen, input.TipoID, input.UbicacionID, input.AdquisicionID,
+	}
+}
+
+func validateObjectInput(w http.ResponseWriter, input objectInput) bool {
+	if input.Nombre != nil && len(strings.TrimSpace(*input.Nombre)) > 150 {
+		writeError(w, http.StatusBadRequest, "invalid_nombre", "nombre no puede superar 150 caracteres")
+		return false
+	}
+	for _, value := range []*float64{input.LargoAlto, input.Ancho, input.Espesor, input.Diametro} {
+		if value != nil && (*value < 0 || *value > 99999999.99) {
+			writeError(w, http.StatusBadRequest, "invalid_dimension", "Las dimensiones deben ser positivas y tener como máximo 8 enteros y 2 decimales")
+			return false
+		}
+	}
+	for _, value := range []*int64{input.TipoID, input.UbicacionID, input.AdquisicionID} {
+		if value != nil && *value < 1 {
+			writeError(w, http.StatusBadRequest, "invalid_reference", "Los identificadores de catálogo deben ser positivos")
+			return false
+		}
+	}
+	return true
+}
+
+func createObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	var input objectInput
+	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) { return }
+	values := input.values()
+	placeholders := make([]string, len(values))
+	columns := []string{"nombre","tema","primer_autor","segundo_autor","tercer_autor","prima_principal","prima_secundaria","prima_terciaria","tecnica_principal","tecnica_secundaria","tecnica_terciaria","inscripcion","epoca","origen","largo_alto","ancho","espesor","diametro","descripcion","anotacion","calidad_imagen","ubicacion_imagen","inventario_anterior","folio_real_imagen","id_tipo","id_ubicacion","id_adquisicion"}
+	for i := range values { placeholders[i] = fmt.Sprintf("$%d", i+1) }
+	query := "INSERT INTO objeto ("+strings.Join(columns, ", ")+") VALUES ("+strings.Join(placeholders, ", ")+") RETURNING id_objeto"
+	var id int64
+	if err := db.QueryRowContext(r.Context(), query, values...).Scan(&id); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "invalid_object", "No fue posible guardar el objeto; revisa sus referencias y valores")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"id_objeto": id}})
+}
+
+func updateObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		writeError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
+		return
+	}
+	var input objectInput
+	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) { return }
+	values := input.values()
+	columns := []string{"nombre","tema","primer_autor","segundo_autor","tercer_autor","prima_principal","prima_secundaria","prima_terciaria","tecnica_principal","tecnica_secundaria","tecnica_terciaria","inscripcion","epoca","origen","largo_alto","ancho","espesor","diametro","descripcion","anotacion","calidad_imagen","ubicacion_imagen","inventario_anterior","folio_real_imagen","id_tipo","id_ubicacion","id_adquisicion"}
+	assignments := make([]string, len(columns))
+	for i, column := range columns { assignments[i] = fmt.Sprintf("%s = $%d", column, i+1) }
+	values = append(values, id)
+	result, err := db.ExecContext(r.Context(), "UPDATE objeto SET "+strings.Join(assignments, ", ")+" WHERE id_objeto = $28", values...)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "invalid_object", "No fue posible actualizar el objeto; revisa sus referencias y valores")
+		return
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar la actualización")
+		return
+	}
+	if affected == 0 {
+		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id_objeto": id}})
 }
 
 func listObjects(w http.ResponseWriter, r *http.Request, db *sql.DB) {
