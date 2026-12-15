@@ -30,7 +30,10 @@ jobs:
 
       - name: Download Go modules
         working-directory: app
-        run: go mod download
+        run: |
+          go mod tidy
+          echo '--- GENERATED GO.SUM ---'
+          cat go.sum
 
       - name: Format check
         working-directory: app
