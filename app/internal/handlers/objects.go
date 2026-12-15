@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"errors"
 	"strconv"
 	"strings"
 )
@@ -40,6 +41,10 @@ func Register(mux *http.ServeMux, db *sql.DB) {
 		listObjects(w, r, db)
 	})
 
+	mux.HandleFunc("GET /api/v1/objetos/{id}", func(w http.ResponseWriter, r *http.Request) {
+		getObject(w, r, db)
+	})
+
 	mux.HandleFunc("/api/v1/catalogos/tipos", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", http.MethodGet)
@@ -48,6 +53,104 @@ func Register(mux *http.ServeMux, db *sql.DB) {
 		}
 		listTypes(w, r, db)
 	})
+}
+
+type objectDetail struct {
+	ID int64 `json:"id_objeto"`
+	Nombre *string `json:"nombre"`
+	Tema *string `json:"tema"`
+	PrimerAutor *string `json:"primer_autor"`
+	SegundoAutor *string `json:"segundo_autor"`
+	TercerAutor *string `json:"tercer_autor"`
+	PrimaPrincipal *string `json:"prima_principal"`
+	PrimaSecundaria *string `json:"prima_secundaria"`
+	PrimaTerciaria *string `json:"prima_terciaria"`
+	TecnicaPrincipal *string `json:"tecnica_principal"`
+	TecnicaSecundaria *string `json:"tecnica_secundaria"`
+	TecnicaTerciaria *string `json:"tecnica_terciaria"`
+	Inscripcion *string `json:"inscripcion"`
+	Epoca *string `json:"epoca"`
+	Origen *string `json:"origen"`
+	LargoAlto *float64 `json:"largo_alto"`
+	Ancho *float64 `json:"ancho"`
+	Espesor *float64 `json:"espesor"`
+	Diametro *float64 `json:"diametro"`
+	Descripcion *string `json:"descripcion"`
+	Anotacion *string `json:"anotacion"`
+	CalidadImagen *string `json:"calidad_imagen"`
+	UbicacionImagen *string `json:"ubicacion_imagen"`
+	InventarioAnterior *string `json:"inventario_anterior"`
+	FolioRealImagen *string `json:"folio_real_imagen"`
+	TipoID *int64 `json:"id_tipo"`
+	UbicacionID *int64 `json:"id_ubicacion"`
+	AdquisicionID *int64 `json:"id_adquisicion"`
+}
+
+func getObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		writeError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
+		return
+	}
+
+	var item objectDetail
+	var stringsValue [21]sql.NullString
+	var numbers [4]sql.NullFloat64
+	var ids [3]sql.NullInt64
+	err = db.QueryRowContext(r.Context(), `
+SELECT id_objeto, nombre, tema, primer_autor, segundo_autor, tercer_autor,
+       prima_principal, prima_secundaria, prima_terciaria,
+       tecnica_principal, tecnica_secundaria, tecnica_terciaria,
+       inscripcion, epoca, origen, largo_alto, ancho, espesor, diametro,
+       descripcion, anotacion, calidad_imagen, ubicacion_imagen,
+       inventario_anterior, folio_real_imagen, id_tipo, id_ubicacion, id_adquisicion
+FROM objeto WHERE id_objeto = $1`, id).Scan(
+		&item.ID,
+		&stringsValue[0], &stringsValue[1], &stringsValue[2], &stringsValue[3], &stringsValue[4],
+		&stringsValue[5], &stringsValue[6], &stringsValue[7], &stringsValue[8], &stringsValue[9],
+		&stringsValue[10], &stringsValue[11], &stringsValue[12], &stringsValue[13], &stringsValue[14],
+		&numbers[0], &numbers[1], &numbers[2], &numbers[3],
+		&stringsValue[15], &stringsValue[16], &stringsValue[17], &stringsValue[18],
+		&stringsValue[19], &stringsValue[20],
+		&ids[0], &ids[1], &ids[2],
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
+		return
+	}
+
+	item.Nombre = stringPointer(stringsValue[0])
+	item.Tema = stringPointer(stringsValue[1])
+	item.PrimerAutor = stringPointer(stringsValue[2])
+	item.SegundoAutor = stringPointer(stringsValue[3])
+	item.TercerAutor = stringPointer(stringsValue[4])
+	item.PrimaPrincipal = stringPointer(stringsValue[5])
+	item.PrimaSecundaria = stringPointer(stringsValue[6])
+	item.PrimaTerciaria = stringPointer(stringsValue[7])
+	item.TecnicaPrincipal = stringPointer(stringsValue[8])
+	item.TecnicaSecundaria = stringPointer(stringsValue[9])
+	item.TecnicaTerciaria = stringPointer(stringsValue[10])
+	item.Inscripcion = stringPointer(stringsValue[11])
+	item.Epoca = stringPointer(stringsValue[12])
+	item.Origen = stringPointer(stringsValue[13])
+	item.LargoAlto = float64Pointer(numbers[0])
+	item.Ancho = float64Pointer(numbers[1])
+	item.Espesor = float64Pointer(numbers[2])
+	item.Diametro = float64Pointer(numbers[3])
+	item.Descripcion = stringPointer(stringsValue[15])
+	item.Anotacion = stringPointer(stringsValue[16])
+	item.CalidadImagen = stringPointer(stringsValue[17])
+	item.UbicacionImagen = stringPointer(stringsValue[18])
+	item.InventarioAnterior = stringPointer(stringsValue[19])
+	item.FolioRealImagen = stringPointer(stringsValue[20])
+	item.TipoID = int64Pointer(ids[0])
+	item.UbicacionID = int64Pointer(ids[1])
+	item.AdquisicionID = int64Pointer(ids[2])
+	writeJSON(w, http.StatusOK, map[string]any{"data": item})
 }
 
 func listObjects(w http.ResponseWriter, r *http.Request, db *sql.DB) {
