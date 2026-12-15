@@ -251,4 +251,3 @@ func nullableIntArg(value sql.NullInt64) any {
 	}
 	return value.Int64
 }
-
