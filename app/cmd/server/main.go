@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"embed"
-	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -14,13 +12,11 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	"github.com/AjoloteCosmico/crud_intervenciones/app/frontend"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/auth"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/handlers"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/migrations"
 )
-
-//go:embed frontend
-var frontend embed.FS
 
 func main() {
 	addr := env("APP_ADDR", ":8080")
@@ -65,11 +61,6 @@ func main() {
 		}
 	}
 
-	web, err := fs.Sub(frontend, "frontend")
-	if err != nil {
-		log.Fatalf("preparar frontend embebido: %v", err)
-	}
-
 	secureCookies := auth.ParseBool(os.Getenv("APP_COOKIE_SECURE"), strings.EqualFold(env("APP_ENV", "production"), "production"))
 	authService := auth.New(db, secureCookies)
 
@@ -90,7 +81,7 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
-	mux.Handle("/", http.FileServer(http.FS(web)))
+	mux.Handle("/", http.FileServer(http.FS(frontend.Files)))
 
 	server := &http.Server{
 		Addr:              addr,
