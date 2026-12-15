@@ -71,6 +71,7 @@ func main() {
 	// Public auth endpoints above remain directly reachable.
 	businessMux := http.NewServeMux()
 	handlers.Register(businessMux, db)
+	handlers.RegisterCatalogs(businessMux, db)
 	handlers.RegisterMovements(businessMux, db)
 	apiMux.Handle("/api/v1/", authService.RequireSession(businessMux))
 
