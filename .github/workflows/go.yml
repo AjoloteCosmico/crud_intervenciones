@@ -31,7 +31,12 @@ jobs:
       - name: Format check
         working-directory: app
         run: |
-          test -z "$(gofmt -l $(find . -name '*.go' -type f))"
+          files="$(gofmt -l $(find . -name '*.go' -type f))"
+          if [ -n "$files" ]; then
+            echo "::error::These Go files need gofmt:"
+            printf '%s\n' "$files"
+            exit 1
+          fi
 
       - name: Test
         working-directory: app
