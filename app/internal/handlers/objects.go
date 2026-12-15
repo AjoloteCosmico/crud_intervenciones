@@ -128,10 +128,10 @@ SELECT
 	o.ancho,
 	COALESCE(o.calidad_imagen, ''),
 	(
-		SELECT TO_CHAR(tr.fecha_inicio, 'YYYY-MM-DD')
+		SELECT TO_CHAR(COALESCE(tr.fecha_movimiento, tr.fecha_inicio), 'YYYY-MM-DD')
 		FROM trayectoria tr
 		WHERE tr.id_objeto = o.id_objeto
-		ORDER BY tr.fecha_inicio DESC NULLS LAST, tr.id_trayectoria DESC
+		ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_trayectoria DESC
 		LIMIT 1
 	)
 FROM objeto o
