@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -76,6 +77,15 @@ func handleObjectMovements(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func listMovements(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID int64) {
+	var exists bool
+	if err := db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM objeto WHERE id_objeto = $1)", objectID).Scan(&exists); err != nil {
+		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
+		return
+	}
+	if !exists {
+		movementError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
+		return
+	}
 	rows, err := db.QueryContext(r.Context(), `
 SELECT tr.id_trayectoria, tr.id_objeto,
        TO_CHAR(COALESCE(tr.fecha_movimiento, tr.fecha_inicio), 'YYYY-MM-DD'),
@@ -105,7 +115,7 @@ ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_t
 	items := make([]movementItem, 0)
 	for rows.Next() {
 		var item movementItem
-		var date, destination, responsible, reason, observations, originName, destinationName sql.NullString
+		var date, responsible, reason, observations, originName, destinationName sql.NullString
 		var originID, destinationID, createdBy sql.NullInt64
 		var createdAt sql.NullTime
 		if err := rows.Scan(&item.ID, &item.ObjectID, &date, &originID, &destinationID,
@@ -142,6 +152,11 @@ func createMovement(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil {
 		movementError(w, http.StatusBadRequest, "invalid_request", "El cuerpo JSON no es válido")
+		return
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		movementError(w, http.StatusBadRequest, "invalid_request", "El cuerpo debe contener un solo objeto JSON")
 		return
 	}
 	if input.DestinationLocationID < 1 || strings.TrimSpace(input.Responsible) == "" ||
