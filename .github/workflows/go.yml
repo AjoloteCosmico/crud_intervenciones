@@ -34,7 +34,10 @@ jobs:
           files="$(gofmt -l $(find . -name '*.go' -type f))"
           if [ -n "$files" ]; then
             echo "::error::These Go files need gofmt:"
-            printf '%s\n' "$files"
+            printf '%s\\n' "$files"
+            echo "::group::gofmt diff"
+            gofmt -d $files
+            echo "::endgroup::"
             exit 1
           fi
 
