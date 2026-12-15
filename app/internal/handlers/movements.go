@@ -77,12 +77,20 @@ func handleObjectMovements(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func listMovements(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID int64) {
 	rows, err := db.QueryContext(r.Context(), `
-SELECT tr.id_trayectoria, tr.id_objeto, tr.fecha_movimiento,
+SELECT tr.id_trayectoria, tr.id_objeto,
+       TO_CHAR(COALESCE(tr.fecha_movimiento, tr.fecha_inicio), 'YYYY-MM-DD'),
        tr.ubicacion_origen_id, tr.ubicacion_destino_id,
        tr.responsable, tr.motivo, tr.observaciones,
        tr.created_at, tr.created_by,
-       NULLIF(BTRIM(CONCAT_WS(' · ', uo.sala, uo.rack, uo.contenedor, uo.charola, uo.almacen, uo.caja)), ''),
-       NULLIF(BTRIM(CONCAT_WS(' · ', ud.sala, ud.rack, ud.contenedor, ud.charola, ud.almacen, ud.caja)), '')
+       NULLIF(BTRIM(CONCAT_WS(' · ',
+           NULLIF(BTRIM(uo.sala), ''), NULLIF(BTRIM(uo.rack), ''),
+           NULLIF(BTRIM(uo.contenedor), ''), NULLIF(BTRIM(uo.charola), ''),
+           NULLIF(BTRIM(uo.almacen), ''), NULLIF(BTRIM(uo.caja), ''))), ''),
+       COALESCE(NULLIF(BTRIM(CONCAT_WS(' · ',
+           NULLIF(BTRIM(ud.sala), ''), NULLIF(BTRIM(ud.rack), ''),
+           NULLIF(BTRIM(ud.contenedor), ''), NULLIF(BTRIM(ud.charola), ''),
+           NULLIF(BTRIM(ud.almacen), ''), NULLIF(BTRIM(ud.caja), ''))), ''),
+           NULLIF(BTRIM(tr.destino), ''))
 FROM trayectoria tr
 LEFT JOIN ubicacion uo ON uo.id_ubicacion = tr.ubicacion_origen_id
 LEFT JOIN ubicacion ud ON ud.id_ubicacion = tr.ubicacion_destino_id
@@ -97,7 +105,7 @@ ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_t
 	items := make([]movementItem, 0)
 	for rows.Next() {
 		var item movementItem
-		var date, origin, destination, responsible, reason, observations, originName, destinationName sql.NullString
+		var date, destination, responsible, reason, observations, originName, destinationName sql.NullString
 		var originID, destinationID, createdBy sql.NullInt64
 		if err := rows.Scan(&item.ID, &item.ObjectID, &date, &originID, &destinationID,
 			&responsible, &reason, &observations, &item.CreatedAt, &createdBy, &originName, &destinationName); err != nil {
@@ -185,12 +193,12 @@ FROM ubicacion WHERE id_ubicacion = $1`, input.DestinationLocationID).Scan(&dest
 	var movementID int64
 	err = tx.QueryRowContext(r.Context(), `
 INSERT INTO trayectoria
-	(fecha_inicio, destino, id_objeto, fecha_movimiento,
+	(destino, id_objeto, fecha_movimiento,
 	 ubicacion_origen_id, ubicacion_destino_id, responsable, motivo,
 	 observaciones, created_by, updated_by)
-VALUES ($1, $2, $3, $1, $4, $5, $6, $7, NULLIF($8, ''), $9, $9)
+VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), $9, $9)
 RETURNING id_trayectoria`,
-		movementDate, destination, objectID, nullableIntArg(currentLocation), input.DestinationLocationID,
+		destination, objectID, movementDate, nullableIntArg(currentLocation), input.DestinationLocationID,
 		strings.TrimSpace(input.Responsible), strings.TrimSpace(input.Reason),
 		strings.TrimSpace(input.Observations), userID).Scan(&movementID)
 	if err != nil {
