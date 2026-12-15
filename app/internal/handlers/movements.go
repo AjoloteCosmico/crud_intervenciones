@@ -31,7 +31,7 @@ type movementItem struct {
 	Responsible         *string `json:"responsable"`
 	Reason              *string `json:"motivo"`
 	Observations        *string `json:"observaciones"`
-	CreatedAt           time.Time `json:"created_at"`
+	CreatedAt           *time.Time `json:"created_at"`
 	CreatedBy           *int64  `json:"created_by"`
 }
 
@@ -107,12 +107,16 @@ ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_t
 		var item movementItem
 		var date, destination, responsible, reason, observations, originName, destinationName sql.NullString
 		var originID, destinationID, createdBy sql.NullInt64
+		var createdAt sql.NullTime
 		if err := rows.Scan(&item.ID, &item.ObjectID, &date, &originID, &destinationID,
-			&responsible, &reason, &observations, &item.CreatedAt, &createdBy, &originName, &destinationName); err != nil {
+			&responsible, &reason, &observations, &createdAt, &createdBy, &originName, &destinationName); err != nil {
 			movementError(w, http.StatusInternalServerError, "database_error", "No fue posible leer el historial")
 			return
 		}
 		item.Date = nullableString(date)
+		if createdAt.Valid {
+			item.CreatedAt = &createdAt.Time
+		}
 		item.OriginLocationID = nullableInt(originID)
 		item.DestinationLocationID = nullableInt(destinationID)
 		item.Responsible = nullableString(responsible)
@@ -195,8 +199,8 @@ FROM ubicacion WHERE id_ubicacion = $1`, input.DestinationLocationID).Scan(&dest
 INSERT INTO trayectoria
 	(destino, id_objeto, fecha_movimiento,
 	 ubicacion_origen_id, ubicacion_destino_id, responsable, motivo,
-	 observaciones, created_by, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), $9, $9)
+	 observaciones, created_at, updated_at, created_by, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), NOW(), NOW(), $9, $9)
 RETURNING id_trayectoria`,
 		destination, objectID, movementDate, nullableIntArg(currentLocation), input.DestinationLocationID,
 		strings.TrimSpace(input.Responsible), strings.TrimSpace(input.Reason),
