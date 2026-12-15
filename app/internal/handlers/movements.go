@@ -22,18 +22,18 @@ type movementInput struct {
 }
 
 type movementItem struct {
-	ID                  int64   `json:"id_trayectoria"`
-	ObjectID            int64   `json:"id_objeto"`
-	Date                *string `json:"fecha_movimiento"`
-	OriginLocationID    *int64  `json:"ubicacion_origen_id"`
-	Origin              *string `json:"ubicacion_origen"`
-	DestinationLocationID *int64 `json:"ubicacion_destino_id"`
-	Destination         *string `json:"ubicacion_destino"`
-	Responsible         *string `json:"responsable"`
-	Reason              *string `json:"motivo"`
-	Observations        *string `json:"observaciones"`
-	CreatedAt           *time.Time `json:"created_at"`
-	CreatedBy           *int64  `json:"created_by"`
+	ID                    int64      `json:"id_trayectoria"`
+	ObjectID              int64      `json:"id_objeto"`
+	Date                  *string    `json:"fecha_movimiento"`
+	OriginLocationID      *int64     `json:"ubicacion_origen_id"`
+	Origin                *string    `json:"ubicacion_origen"`
+	DestinationLocationID *int64     `json:"ubicacion_destino_id"`
+	Destination           *string    `json:"ubicacion_destino"`
+	Responsible           *string    `json:"responsable"`
+	Reason                *string    `json:"motivo"`
+	Observations          *string    `json:"observaciones"`
+	CreatedAt             *time.Time `json:"created_at"`
+	CreatedBy             *int64     `json:"created_by"`
 }
 
 func RegisterMovements(mux *http.ServeMux, db *sql.DB) {
@@ -242,17 +242,23 @@ RETURNING id_trayectoria`,
 }
 
 func nullableInt(value sql.NullInt64) *int64 {
-	if !value.Valid { return nil }
+	if !value.Valid {
+		return nil
+	}
 	return &value.Int64
 }
 
 func nullableString(value sql.NullString) *string {
-	if !value.Valid { return nil }
+	if !value.Valid {
+		return nil
+	}
 	return &value.String
 }
 
 func nullableIntArg(value sql.NullInt64) any {
-	if !value.Valid { return nil }
+	if !value.Valid {
+		return nil
+	}
 	return value.Int64
 }
 
