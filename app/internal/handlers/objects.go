@@ -170,7 +170,7 @@ FROM objeto WHERE id_objeto = $1`, id).Scan(
 		return
 	}
 
-	textTargets := []*string{
+	textTargets := []**string{
 		&item.Nombre, &item.Tema, &item.PrimerAutor, &item.SegundoAutor, &item.TercerAutor,
 		&item.PrimaPrincipal, &item.PrimaSecundaria, &item.PrimaTerciaria,
 		&item.TecnicaPrincipal, &item.TecnicaSecundaria, &item.TecnicaTerciaria,
