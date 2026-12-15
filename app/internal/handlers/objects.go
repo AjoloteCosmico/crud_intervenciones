@@ -97,7 +97,9 @@ func RegisterObjectWrites(mux *http.ServeMux, db *sql.DB) {
 		createObject(w, r, db)
 	})
 	mux.HandleFunc("PUT /api/v1/objetos/{id}", func(w http.ResponseWriter, r *http.Request) {
-		if !requireEditor(w, r) { return }
+		if !requireEditor(w, r) {
+			return
+		}
 		updateObject(w, r, db)
 	})
 }
@@ -261,7 +263,7 @@ func createObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	for i := range values {
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
 	}
-	query := "INSERT INTO objeto ("+strings.Join(columns, ", ")+") VALUES ("+strings.Join(placeholders, ", ")+") RETURNING id_objeto"
+	query := "INSERT INTO objeto (" + strings.Join(columns, ", ") + ") VALUES (" + strings.Join(placeholders, ", ") + ") RETURNING id_objeto"
 	var id int64
 	if err := db.QueryRowContext(r.Context(), query, values...).Scan(&id); err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_object", "No fue posible guardar el objeto; revisa sus referencias y valores")
@@ -277,9 +279,11 @@ func updateObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 	var input objectInput
-	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) { return }
+	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) {
+		return
+	}
 	values := input.values()
-	columns := []string{"nombre","tema","primer_autor","segundo_autor","tercer_autor","prima_principal","prima_secundaria","prima_terciaria","tecnica_principal","tecnica_secundaria","tecnica_terciaria","inscripcion","epoca","origen","largo_alto","ancho","espesor","diametro","descripcion","anotacion","calidad_imagen","ubicacion_imagen","inventario_anterior","folio_real_imagen","id_tipo","id_ubicacion","id_adquisicion"}
+	columns := []string{"nombre", "tema", "primer_autor", "segundo_autor", "tercer_autor", "prima_principal", "prima_secundaria", "prima_terciaria", "tecnica_principal", "tecnica_secundaria", "tecnica_terciaria", "inscripcion", "epoca", "origen", "largo_alto", "ancho", "espesor", "diametro", "descripcion", "anotacion", "calidad_imagen", "ubicacion_imagen", "inventario_anterior", "folio_real_imagen", "id_tipo", "id_ubicacion", "id_adquisicion"}
 	assignments := make([]string, len(columns))
 	for i, column := range columns {
 		assignments[i] = fmt.Sprintf("%s = $%d", column, i+1)
