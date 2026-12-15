@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"io"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,24 +14,24 @@ import (
 )
 
 type objectItem struct {
-	ID               int64    `json:"id_objeto"`
-	Nombre           string   `json:"nombre"`
-	TipoID           *int64   `json:"id_tipo"`
-	Tipo             *string  `json:"tipo"`
-	Autor            string   `json:"autor"`
-	Epoca            string   `json:"epoca"`
-	UbicacionID      *int64   `json:"id_ubicacion"`
-	Ubicacion        string   `json:"ubicacion"`
+	ID               int64   `json:"id_objeto"`
+	Nombre           string  `json:"nombre"`
+	TipoID           *int64  `json:"id_tipo"`
+	Tipo             *string `json:"tipo"`
+	Autor            string  `json:"autor"`
+	Epoca            string  `json:"epoca"`
+	UbicacionID      *int64  `json:"id_ubicacion"`
+	Ubicacion        string  `json:"ubicacion"`
 	LargoAlto        *float64 `json:"largo_alto"`
 	Ancho            *float64 `json:"ancho"`
-	CalidadImagen    string   `json:"calidad_imagen"`
-	UltimoMovimiento *string  `json:"ultimo_movimiento"`
+	CalidadImagen    string  `json:"calidad_imagen"`
+	UltimoMovimiento *string `json:"ultimo_movimiento"`
 }
 
 type pagination struct {
-	Limit  int   `json:"limit"`
-	Offset int   `json:"offset"`
-	Total  int64 `json:"total"`
+	Limit  int     `json:"limit"`
+	Offset int     `json:"offset"`
+	Total  int64   `json:"total"`
 }
 
 func Register(mux *http.ServeMux, db *sql.DB) {
@@ -59,39 +59,41 @@ func Register(mux *http.ServeMux, db *sql.DB) {
 }
 
 type objectDetail struct {
-	ID int64 `json:"id_objeto"`
-	Nombre *string `json:"nombre"`
-	Tema *string `json:"tema"`
-	PrimerAutor *string `json:"primer_autor"`
-	SegundoAutor *string `json:"segundo_autor"`
-	TercerAutor *string `json:"tercer_autor"`
-	PrimaPrincipal *string `json:"prima_principal"`
-	PrimaSecundaria *string `json:"prima_secundaria"`
-	PrimaTerciaria *string `json:"prima_terciaria"`
-	TecnicaPrincipal *string `json:"tecnica_principal"`
-	TecnicaSecundaria *string `json:"tecnica_secundaria"`
-	TecnicaTerciaria *string `json:"tecnica_terciaria"`
-	Inscripcion *string `json:"inscripcion"`
-	Epoca *string `json:"epoca"`
-	Origen *string `json:"origen"`
-	LargoAlto *float64 `json:"largo_alto"`
-	Ancho *float64 `json:"ancho"`
-	Espesor *float64 `json:"espesor"`
-	Diametro *float64 `json:"diametro"`
-	Descripcion *string `json:"descripcion"`
-	Anotacion *string `json:"anotacion"`
-	CalidadImagen *string `json:"calidad_imagen"`
-	UbicacionImagen *string `json:"ubicacion_imagen"`
+	ID                 int64   `json:"id_objeto"`
+	Nombre             *string `json:"nombre"`
+	Tema               *string `json:"tema"`
+	PrimerAutor        *string `json:"primer_autor"`
+	SegundoAutor       *string `json:"segundo_autor"`
+	TercerAutor        *string `json:"tercer_autor"`
+	PrimaPrincipal     *string `json:"prima_principal"`
+	PrimaSecundaria    *string `json:"prima_secundaria"`
+	PrimaTerciaria     *string `json:"prima_terciaria"`
+	TecnicaPrincipal   *string `json:"tecnica_principal"`
+	TecnicaSecundaria  *string `json:"tecnica_secundaria"`
+	TecnicaTerciaria   *string `json:"tecnica_terciaria"`
+	Inscripcion        *string `json:"inscripcion"`
+	Epoca              *string `json:"epoca"`
+	Origen             *string `json:"origen"`
+	LargoAlto          *float64 `json:"largo_alto"`
+	Ancho              *float64 `json:"ancho"`
+	Espesor            *float64 `json:"espesor"`
+	Diametro           *float64 `json:"diametro"`
+	Descripcion        *string `json:"descripcion"`
+	Anotacion          *string `json:"anotacion"`
+	CalidadImagen      *string `json:"calidad_imagen"`
+	UbicacionImagen    *string `json:"ubicacion_imagen"`
 	InventarioAnterior *string `json:"inventario_anterior"`
-	FolioRealImagen *string `json:"folio_real_imagen"`
-	TipoID *int64 `json:"id_tipo"`
-	UbicacionID *int64 `json:"id_ubicacion"`
-	AdquisicionID *int64 `json:"id_adquisicion"`
+	FolioRealImagen    *string `json:"folio_real_imagen"`
+	TipoID             *int64  `json:"id_tipo"`
+	UbicacionID        *int64  `json:"id_ubicacion"`
+	AdquisicionID      *int64  `json:"id_adquisicion"`
 }
 
 func RegisterObjectWrites(mux *http.ServeMux, db *sql.DB) {
 	mux.HandleFunc("POST /api/v1/objetos", func(w http.ResponseWriter, r *http.Request) {
-		if !requireEditor(w, r) { return }
+		if !requireEditor(w, r) {
+			return
+		}
 		createObject(w, r, db)
 	})
 	mux.HandleFunc("PUT /api/v1/objetos/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -187,33 +189,33 @@ FROM objeto WHERE id_objeto = $1`, id).Scan(
 }
 
 type objectInput struct {
-	Nombre *string `json:"nombre"`
-	Tema *string `json:"tema"`
-	PrimerAutor *string `json:"primer_autor"`
-	SegundoAutor *string `json:"segundo_autor"`
-	TercerAutor *string `json:"tercer_autor"`
-	PrimaPrincipal *string `json:"prima_principal"`
-	PrimaSecundaria *string `json:"prima_secundaria"`
-	PrimaTerciaria *string `json:"prima_terciaria"`
-	TecnicaPrincipal *string `json:"tecnica_principal"`
-	TecnicaSecundaria *string `json:"tecnica_secundaria"`
-	TecnicaTerciaria *string `json:"tecnica_terciaria"`
-	Inscripcion *string `json:"inscripcion"`
-	Epoca *string `json:"epoca"`
-	Origen *string `json:"origen"`
-	LargoAlto *float64 `json:"largo_alto"`
-	Ancho *float64 `json:"ancho"`
-	Espesor *float64 `json:"espesor"`
-	Diametro *float64 `json:"diametro"`
-	Descripcion *string `json:"descripcion"`
-	Anotacion *string `json:"anotacion"`
-	CalidadImagen *string `json:"calidad_imagen"`
-	UbicacionImagen *string `json:"ubicacion_imagen"`
+	Nombre             *string `json:"nombre"`
+	Tema               *string `json:"tema"`
+	PrimerAutor        *string `json:"primer_autor"`
+	SegundoAutor       *string `json:"segundo_autor"`
+	TercerAutor        *string `json:"tercer_autor"`
+	PrimaPrincipal     *string `json:"prima_principal"`
+	PrimaSecundaria    *string `json:"prima_secundaria"`
+	PrimaTerciaria     *string `json:"prima_terciaria"`
+	TecnicaPrincipal   *string `json:"tecnica_principal"`
+	TecnicaSecundaria  *string `json:"tecnica_secundaria"`
+	TecnicaTerciaria   *string `json:"tecnica_terciaria"`
+	Inscripcion        *string `json:"inscripcion"`
+	Epoca              *string `json:"epoca"`
+	Origen             *string `json:"origen"`
+	LargoAlto          *float64 `json:"largo_alto"`
+	Ancho              *float64 `json:"ancho"`
+	Espesor            *float64 `json:"espesor"`
+	Diametro           *float64 `json:"diametro"`
+	Descripcion        *string `json:"descripcion"`
+	Anotacion          *string `json:"anotacion"`
+	CalidadImagen      *string `json:"calidad_imagen"`
+	UbicacionImagen    *string `json:"ubicacion_imagen"`
 	InventarioAnterior *string `json:"inventario_anterior"`
-	FolioRealImagen *string `json:"folio_real_imagen"`
-	TipoID *int64 `json:"id_tipo"`
-	UbicacionID *int64 `json:"id_ubicacion"`
-	AdquisicionID *int64 `json:"id_adquisicion"`
+	FolioRealImagen    *string `json:"folio_real_imagen"`
+	TipoID             *int64  `json:"id_tipo"`
+	UbicacionID        *int64  `json:"id_ubicacion"`
+	AdquisicionID      *int64  `json:"id_adquisicion"`
 }
 
 func (input objectInput) values() []any {
@@ -250,11 +252,15 @@ func validateObjectInput(w http.ResponseWriter, input objectInput) bool {
 
 func createObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var input objectInput
-	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) { return }
+	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) {
+		return
+	}
 	values := input.values()
 	placeholders := make([]string, len(values))
-	columns := []string{"nombre","tema","primer_autor","segundo_autor","tercer_autor","prima_principal","prima_secundaria","prima_terciaria","tecnica_principal","tecnica_secundaria","tecnica_terciaria","inscripcion","epoca","origen","largo_alto","ancho","espesor","diametro","descripcion","anotacion","calidad_imagen","ubicacion_imagen","inventario_anterior","folio_real_imagen","id_tipo","id_ubicacion","id_adquisicion"}
-	for i := range values { placeholders[i] = fmt.Sprintf("$%d", i+1) }
+	columns := []string{"nombre", "tema", "primer_autor", "segundo_autor", "tercer_autor", "prima_principal", "prima_secundaria", "prima_terciaria", "tecnica_principal", "tecnica_secundaria", "tecnica_terciaria", "inscripcion", "epoca", "origen", "largo_alto", "ancho", "espesor", "diametro", "descripcion", "anotacion", "calidad_imagen", "ubicacion_imagen", "inventario_anterior", "folio_real_imagen", "id_tipo", "id_ubicacion", "id_adquisicion"}
+	for i := range values {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+	}
 	query := "INSERT INTO objeto ("+strings.Join(columns, ", ")+") VALUES ("+strings.Join(placeholders, ", ")+") RETURNING id_objeto"
 	var id int64
 	if err := db.QueryRowContext(r.Context(), query, values...).Scan(&id); err != nil {
@@ -275,7 +281,9 @@ func updateObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	values := input.values()
 	columns := []string{"nombre","tema","primer_autor","segundo_autor","tercer_autor","prima_principal","prima_secundaria","prima_terciaria","tecnica_principal","tecnica_secundaria","tecnica_terciaria","inscripcion","epoca","origen","largo_alto","ancho","espesor","diametro","descripcion","anotacion","calidad_imagen","ubicacion_imagen","inventario_anterior","folio_real_imagen","id_tipo","id_ubicacion","id_adquisicion"}
 	assignments := make([]string, len(columns))
-	for i, column := range columns { assignments[i] = fmt.Sprintf("%s = $%d", column, i+1) }
+	for i, column := range columns {
+		assignments[i] = fmt.Sprintf("%s = $%d", column, i+1)
+	}
 	values = append(values, id)
 	result, err := db.ExecContext(r.Context(), "UPDATE objeto SET "+strings.Join(assignments, ", ")+" WHERE id_objeto = $28", values...)
 	if err != nil {
@@ -434,8 +442,8 @@ func listTypes(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	defer rows.Close()
 
 	type item struct {
-		ID     int64  `json:"id_tipo"`
-		Nombre string `json:"nombre"`
+		ID     int64   `json:"id_tipo"`
+		Nombre string  `json:"nombre"`
 	}
 	items := make([]item, 0)
 	for rows.Next() {
