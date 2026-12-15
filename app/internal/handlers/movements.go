@@ -37,43 +37,33 @@ type movementItem struct {
 }
 
 func RegisterMovements(mux *http.ServeMux, db *sql.DB) {
-	mux.Handle("/api/v1/objetos/", auth.RequireRoles(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		handleObjectMovements(w, r, db)
-	}), "consulta", "edicion", "administrador"))
+	mux.Handle("GET /api/v1/objetos/{id}/trayectorias", auth.RequireRoles(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			objectID, ok := movementObjectID(w, r)
+			if ok {
+				listMovements(w, r, db, objectID)
+			}
+		}), "consulta", "edicion", "administrador",
+	))
+	mux.Handle("POST /api/v1/objetos/{id}/trayectorias", auth.RequireRoles(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			objectID, ok := movementObjectID(w, r)
+			if !ok {
+				return
+			}
+			session, _ := auth.CurrentSession(r)
+			createMovement(w, r, db, objectID, session.UserID)
+		}), "edicion", "administrador",
+	))
 }
 
-func handleObjectMovements(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	const prefix = "/api/v1/objetos/"
-	rest := strings.TrimPrefix(r.URL.Path, prefix)
-	parts := strings.Split(strings.Trim(rest, "/"), "/")
-	if len(parts) != 2 || parts[1] != "trayectorias" {
-		movementError(w, http.StatusNotFound, "not_found", "Recurso no encontrado")
-		return
-	}
-	objectID, err := strconv.ParseInt(parts[0], 10, 64)
-	if err != nil || objectID < 1 {
+func movementObjectID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
 		movementError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
-		return
+		return 0, false
 	}
-
-	switch r.Method {
-	case http.MethodGet:
-		listMovements(w, r, db, objectID)
-	case http.MethodPost:
-		session, ok := auth.CurrentSession(r)
-		if !ok {
-			movementError(w, http.StatusUnauthorized, "unauthenticated", "Se requiere una sesión activa")
-			return
-		}
-		if session.RoleKey != "edicion" && session.RoleKey != "administrador" {
-			movementError(w, http.StatusForbidden, "forbidden", "No tienes permisos para registrar movimientos")
-			return
-		}
-		createMovement(w, r, db, objectID, session.UserID)
-	default:
-		w.Header().Set("Allow", "GET, POST")
-		movementError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Método no permitido")
-	}
+	return id, true
 }
 
 func listMovements(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID int64) {
@@ -141,7 +131,7 @@ ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_t
 		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible completar la consulta")
 		return
 	}
-	movementJSON(w, http.StatusOK, map[string]any{"data": items})
+	writeJSON(w, http.StatusOK, map[string]any{"data": items})
 }
 
 func createMovement(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID, userID int64) {
@@ -232,7 +222,7 @@ RETURNING id_trayectoria`,
 		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar el movimiento")
 		return
 	}
-	movementJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
+	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
 		"id_trayectoria": movementID, "id_objeto": objectID,
 		"fecha_movimiento": input.Date, "ubicacion_origen_id": nullableInt(currentLocation),
 		"ubicacion_destino_id": input.DestinationLocationID, "ubicacion_destino": destination,
@@ -262,13 +252,3 @@ func nullableIntArg(value sql.NullInt64) any {
 	return value.Int64
 }
 
-func movementJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
-}
-
-func movementError(w http.ResponseWriter, status int, code, message string) {
-	movementJSON(w, status, map[string]any{"error": map[string]string{"code": code, "message": message}})
-}
