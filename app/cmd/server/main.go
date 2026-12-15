@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"embed"
-	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -14,12 +12,11 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	"github.com/AjoloteCosmico/crud_intervenciones/app/frontend"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/auth"
+	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/handlers"
 	"github.com/AjoloteCosmico/crud_intervenciones/app/migrations"
 )
-
-//go:embed frontend
-var frontend embed.FS
 
 func main() {
 	addr := env("APP_ADDR", ":8080")
@@ -64,19 +61,20 @@ func main() {
 		}
 	}
 
-	web, err := fs.Sub(frontend, "frontend")
-	if err != nil {
-		log.Fatalf("preparar frontend embebido: %v", err)
-	}
-
 	secureCookies := auth.ParseBool(os.Getenv("APP_COOKIE_SECURE"), strings.EqualFold(env("APP_ENV", "production"), "production"))
 	authService := auth.New(db, secureCookies)
 
 	apiMux := http.NewServeMux()
 	authService.RegisterPublic(apiMux)
-	// Authentication endpoints are the only public /api/v1 routes.
-	// Every future business route must be mounted behind RequireSession.
-	apiMux.Handle("/api/v1/", authService.RequireSession(http.NotFoundHandler()))
+
+	// Business endpoints are registered separately and protected as a group.
+	// Public auth endpoints above remain directly reachable.
+	businessMux := http.NewServeMux()
+	handlers.Register(businessMux, db)
+	handlers.RegisterCatalogs(businessMux, db)
+	handlers.RegisterObjectWrites(businessMux, db)
+	handlers.RegisterMovements(businessMux, db)
+	apiMux.Handle("/api/v1/", authService.RequireSession(businessMux))
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/v1/", apiMux)
@@ -85,7 +83,7 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
-	mux.Handle("/", http.FileServer(http.FS(web)))
+	mux.Handle("/", http.FileServer(http.FS(frontend.Files)))
 
 	server := &http.Server{
 		Addr:              addr,
