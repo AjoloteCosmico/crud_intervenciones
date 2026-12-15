@@ -7,14 +7,14 @@ import (
 )
 
 type locationItem struct {
-	ID int64 `json:"id_ubicacion"`
-	Sala string `json:"sala"`
-	Rack string `json:"rack"`
-	Contenedor string `json:"contenedor"`
-	Charola string `json:"charola"`
-	Almacen string `json:"almacen"`
-	Caja string `json:"caja"`
-	Nombre string `json:"nombre"`
+	ID         int64   `json:"id_ubicacion"`
+	Sala       string  `json:"sala"`
+	Rack       string  `json:"rack"`
+	Contenedor string  `json:"contenedor"`
+	Charola    string  `json:"charola"`
+	Almacen    string  `json:"almacen"`
+	Caja       string  `json:"caja"`
+	Nombre     string  `json:"nombre"`
 }
 
 func RegisterCatalogs(mux *http.ServeMux, db *sql.DB) {
@@ -80,8 +80,8 @@ ORDER BY nombre, id_adquisicion`, query)
 	}
 	defer rows.Close()
 	type acquisitionItem struct {
-		ID int64 `json:"id_adquisicion"`
-		Nombre string `json:"nombre"`
+		ID     int64   `json:"id_adquisicion"`
+		Nombre string  `json:"nombre"`
 	}
 	items := make([]acquisitionItem, 0)
 	for rows.Next() {
