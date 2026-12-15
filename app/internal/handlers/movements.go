@@ -60,7 +60,7 @@ func RegisterMovements(mux *http.ServeMux, db *sql.DB) {
 func movementObjectID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id < 1 {
-		movementError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
+		writeError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
 		return 0, false
 	}
 	return id, true
@@ -69,11 +69,11 @@ func movementObjectID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 func listMovements(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID int64) {
 	var exists bool
 	if err := db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM objeto WHERE id_objeto = $1)", objectID).Scan(&exists); err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
 		return
 	}
 	if !exists {
-		movementError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
+		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
 		return
 	}
 	rows, err := db.QueryContext(r.Context(), `
@@ -97,7 +97,7 @@ LEFT JOIN ubicacion ud ON ud.id_ubicacion = tr.ubicacion_destino_id
 WHERE tr.id_objeto = $1
 ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_trayectoria DESC`, objectID)
 	if err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el historial")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el historial")
 		return
 	}
 	defer rows.Close()
@@ -110,7 +110,7 @@ ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_t
 		var createdAt sql.NullTime
 		if err := rows.Scan(&item.ID, &item.ObjectID, &date, &originID, &destinationID,
 			&responsible, &reason, &observations, &createdAt, &createdBy, &originName, &destinationName); err != nil {
-			movementError(w, http.StatusInternalServerError, "database_error", "No fue posible leer el historial")
+			writeError(w, http.StatusInternalServerError, "database_error", "No fue posible leer el historial")
 			return
 		}
 		item.Date = nullableString(date)
@@ -128,7 +128,7 @@ ORDER BY COALESCE(tr.fecha_movimiento, tr.fecha_inicio) DESC NULLS LAST, tr.id_t
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible completar la consulta")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible completar la consulta")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": items})
@@ -141,29 +141,29 @@ func createMovement(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil {
-		movementError(w, http.StatusBadRequest, "invalid_request", "El cuerpo JSON no es válido")
+		writeError(w, http.StatusBadRequest, "invalid_request", "El cuerpo JSON no es válido")
 		return
 	}
 	var trailing any
 	if err := decoder.Decode(&trailing); err != io.EOF {
-		movementError(w, http.StatusBadRequest, "invalid_request", "El cuerpo debe contener un solo objeto JSON")
+		writeError(w, http.StatusBadRequest, "invalid_request", "El cuerpo debe contener un solo objeto JSON")
 		return
 	}
 	if input.DestinationLocationID < 1 || strings.TrimSpace(input.Responsible) == "" ||
 		strings.TrimSpace(input.Reason) == "" || len(input.Responsible) > 180 ||
 		len(input.Reason) > 500 || len(input.Observations) > 10000 {
-		movementError(w, http.StatusBadRequest, "invalid_movement", "Destino, responsable y motivo son obligatorios; revisa sus longitudes")
+		writeError(w, http.StatusBadRequest, "invalid_movement", "Destino, responsable y motivo son obligatorios; revisa sus longitudes")
 		return
 	}
 	movementDate, err := time.Parse("2006-01-02", input.Date)
 	if err != nil || movementDate.Format("2006-01-02") != input.Date {
-		movementError(w, http.StatusBadRequest, "invalid_date", "fecha_movimiento debe tener formato YYYY-MM-DD")
+		writeError(w, http.StatusBadRequest, "invalid_date", "fecha_movimiento debe tener formato YYYY-MM-DD")
 		return
 	}
 
 	tx, err := db.BeginTx(r.Context(), &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible iniciar el movimiento")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible iniciar el movimiento")
 		return
 	}
 	defer tx.Rollback()
@@ -171,15 +171,15 @@ func createMovement(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID
 	var currentLocation sql.NullInt64
 	err = tx.QueryRowContext(r.Context(), "SELECT id_ubicacion FROM objeto WHERE id_objeto = $1 FOR UPDATE", objectID).Scan(&currentLocation)
 	if errors.Is(err, sql.ErrNoRows) {
-		movementError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
+		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
 		return
 	}
 	if err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
 		return
 	}
 	if currentLocation.Valid && currentLocation.Int64 == input.DestinationLocationID {
-		movementError(w, http.StatusConflict, "same_location", "El objeto ya se encuentra en esa ubicación")
+		writeError(w, http.StatusConflict, "same_location", "El objeto ya se encuentra en esa ubicación")
 		return
 	}
 
@@ -191,11 +191,11 @@ SELECT COALESCE(NULLIF(BTRIM(CONCAT_WS(' · ',
 	NULLIF(BTRIM(almacen), ''), NULLIF(BTRIM(caja), ''))), ''), '')
 FROM ubicacion WHERE id_ubicacion = $1`, input.DestinationLocationID).Scan(&destination)
 	if errors.Is(err, sql.ErrNoRows) {
-		movementError(w, http.StatusUnprocessableEntity, "invalid_destination", "La ubicación destino no existe")
+		writeError(w, http.StatusUnprocessableEntity, "invalid_destination", "La ubicación destino no existe")
 		return
 	}
 	if err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible validar la ubicación destino")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible validar la ubicación destino")
 		return
 	}
 
@@ -211,15 +211,15 @@ RETURNING id_trayectoria`,
 		strings.TrimSpace(input.Responsible), strings.TrimSpace(input.Reason),
 		strings.TrimSpace(input.Observations), userID).Scan(&movementID)
 	if err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible registrar el movimiento")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible registrar el movimiento")
 		return
 	}
 	if _, err := tx.ExecContext(r.Context(), "UPDATE objeto SET id_ubicacion = $1 WHERE id_objeto = $2", input.DestinationLocationID, objectID); err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible actualizar la ubicación actual")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible actualizar la ubicación actual")
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		movementError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar el movimiento")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar el movimiento")
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
