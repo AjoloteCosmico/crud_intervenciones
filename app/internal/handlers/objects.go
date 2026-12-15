@@ -176,7 +176,7 @@ LEFT JOIN ubicacion u ON u.id_ubicacion = o.id_ubicacion` + where +
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"data": items,
+		"data":       items,
 		"pagination": pagination{Limit: limit, Offset: offset, Total: total},
 	})
 }
