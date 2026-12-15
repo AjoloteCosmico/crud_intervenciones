@@ -7,8 +7,8 @@ ALTER TABLE trayectoria
     ADD COLUMN responsable VARCHAR(180),
     ADD COLUMN motivo VARCHAR(500),
     ADD COLUMN observaciones TEXT,
-    ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    ADD COLUMN created_at TIMESTAMPTZ,
+    ADD COLUMN updated_at TIMESTAMPTZ,
     ADD COLUMN created_by INTEGER REFERENCES usuario (id_usuario),
     ADD COLUMN updated_by INTEGER REFERENCES usuario (id_usuario);
 
