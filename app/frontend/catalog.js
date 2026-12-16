@@ -163,6 +163,8 @@ export function initCatalog() {
   if (initialized) return;
   initialized = true;
 
+  document.addEventListener('types:changed', loadTypes);
+
   $('#catalog-tbody').addEventListener('click', async event => {
     const edit = event.target.closest('[data-object-edit]');
     const remove = event.target.closest('[data-object-delete]');
