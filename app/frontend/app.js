@@ -6,6 +6,8 @@ import { initTypes, setTypesRole, showTypes } from './types.js';
 import { initLocations, setLocationsRole, showLocations } from './locations.js';
 import { initAcquisitions, setAcquisitionsRole, showAcquisitions } from './acquisitions.js';
 import { initMovements, setMovementsRole, showMovements, selectMovementObject } from './movements.js';
+import { initUsers, showUsers } from './users.js';
+
 const $ = (selector) => document.querySelector(selector);
 const loginSection = $('#s-login');
 const appSection = $('#s-app');
@@ -33,6 +35,13 @@ function showLogin(message = '') {
   loginSection.style.display = 'flex';
   statusNode.textContent = message;
   $('#lg-pass').value = '';
+  $('#registerForm').hidden = true;
+  $('#loginForm').hidden = false;
+  $('#login-tab').setAttribute('aria-selected', 'true');
+  $('#register-tab').setAttribute('aria-selected', 'false');
+  $('#login-tab').className = 'btn btn-primary';
+  $('#register-tab').className = 'btn btn-secondary';
+  document.querySelectorAll('.admin-only').forEach(node => { node.hidden = true; });
   setDashboardUser(null);
 }
 function navigate(view) {
@@ -42,7 +51,8 @@ function navigate(view) {
   const locations = $('#v-locations');
   const acquisitions = $('#v-acquisitions');
   const movements = $('#v-movements');
-  if (!dashboard || !catalog || !types || !locations || !acquisitions || !movements) return;
+  const users = $('#v-users');
+  if (!dashboard || !catalog || !types || !locations || !acquisitions || !movements || !users) return;
 
   dashboard.classList.toggle('hidden', view !== 'dashboard');
   catalog.classList.toggle('hidden', view !== 'catalog');
@@ -50,6 +60,7 @@ function navigate(view) {
   locations.classList.toggle('hidden', view !== 'locations');
   acquisitions.classList.toggle('hidden', view !== 'acquisitions');
   movements.classList.toggle('hidden', view !== 'movements');
+  users.classList.toggle('hidden', view !== 'users');
   document.querySelectorAll('[data-view]').forEach(button => {
     if (button.classList.contains('nav-item')) {
       if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
@@ -62,6 +73,7 @@ function navigate(view) {
   if (view === 'locations') showLocations();
   if (view === 'acquisitions') showAcquisitions();
   if (view === 'movements') showMovements();
+  if (view === 'users') showUsers();
 }
 
 document.addEventListener('click', event => {
@@ -91,12 +103,14 @@ function showApp(user) {
   setLocationsRole(user.rol);
   setAcquisitionsRole(user.rol);
   setMovementsRole(user.rol);
+  document.querySelectorAll('.admin-only').forEach(node => { node.hidden = user.rol !== 'administrador'; });
   document.querySelectorAll('[data-object-create]').forEach(button => { button.hidden = user.rol !== 'edicion' && user.rol !== 'administrador'; });
   initObjectEditor(user.rol);
   initTypes(user.rol);
   initLocations(user.rol);
   initAcquisitions(user.rol);
   initMovements(user.rol);
+  initUsers(user.rol);
   initDashboard(logout);
   navigate('dashboard');
 }
@@ -108,6 +122,51 @@ async function checkSession() {
     showLogin(error.status === 401 ? 'Inicia sesión para continuar.' : 'No fue posible validar la sesión. Recarga la página para intentar de nuevo.');
   }
 }
+
+function setAuthTab(tab) {
+  const registering = tab === 'register';
+  $('#loginForm').hidden = registering;
+  $('#registerForm').hidden = !registering;
+  $('#login-tab').className = registering ? 'btn btn-secondary' : 'btn btn-primary';
+  $('#register-tab').className = registering ? 'btn btn-primary' : 'btn btn-secondary';
+  $('#login-tab').setAttribute('aria-selected', String(!registering));
+  $('#register-tab').setAttribute('aria-selected', String(registering));
+  statusNode.textContent = '';
+}
+$('#login-tab').addEventListener('click', () => setAuthTab('login'));
+$('#register-tab').addEventListener('click', () => setAuthTab('register'));
+$('#registerForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  statusNode.textContent = '';
+  const button = $('#register-submit');
+  const nombre = $('#reg-name').value.trim();
+  const email = $('#reg-email').value.trim();
+  const password = $('#reg-pass').value;
+  if (!nombre || !email || password.length < 12) {
+    statusNode.textContent = 'Completa los datos y utiliza una contraseña de al menos 12 caracteres.';
+    return;
+  }
+  button.disabled = true;
+  button.textContent = 'Creando cuenta…';
+  try {
+    await requestJSON('/api/v1/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ nombre, email, password })
+    });
+    $('#lg-email').value = email;
+    $('#reg-pass').value = '';
+    $('#registerForm').reset();
+    setAuthTab('login');
+    statusNode.textContent = 'Cuenta creada con permisos de consulta. Ya puedes entrar.';
+  } catch (error) {
+    statusNode.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Crear cuenta';
+  }
+});
+
 $('#loginForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   statusNode.textContent = '';
