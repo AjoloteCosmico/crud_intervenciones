@@ -94,13 +94,15 @@ func RegisterObjectWrites(mux *http.ServeMux, db *sql.DB) {
 		if !requireEditor(w, r) {
 			return
 		}
-		createObject(w, r, db)
+		session, _ := auth.CurrentSession(r)
+		createObject(w, r, db, session.UserID)
 	})
 	mux.HandleFunc("PUT /api/v1/objetos/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if !requireEditor(w, r) {
 			return
 		}
-		updateObject(w, r, db)
+		session, _ := auth.CurrentSession(r)
+		updateObject(w, r, db, session.UserID)
 	})
 	mux.HandleFunc("DELETE /api/v1/objetos/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if !requireEditor(w, r) {
@@ -158,7 +160,7 @@ SELECT id_objeto, nombre, tema, primer_autor, segundo_autor, tercer_autor,
        inscripcion, epoca, origen, descripcion, anotacion, calidad_imagen,
        ubicacion_imagen, inventario_anterior, folio_real_imagen,
        largo_alto, ancho, espesor, diametro, id_tipo, id_ubicacion, id_adquisicion
-FROM objeto WHERE id_objeto = $1`, id).Scan(
+FROM objeto WHERE id_objeto = $1 AND deleted_at IS NULL`, id).Scan(
 		&item.ID,
 		&textValues[0], &textValues[1], &textValues[2], &textValues[3], &textValues[4],
 		&textValues[5], &textValues[6], &textValues[7], &textValues[8], &textValues[9],
@@ -239,6 +241,10 @@ func (input objectInput) values() []any {
 }
 
 func validateObjectInput(w http.ResponseWriter, input objectInput) bool {
+	if input.Nombre == nil || strings.TrimSpace(*input.Nombre) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_nombre", "El nombre del objeto es obligatorio")
+		return false
+	}
 	if input.Nombre != nil && len(strings.TrimSpace(*input.Nombre)) > 150 {
 		writeError(w, http.StatusBadRequest, "invalid_nombre", "nombre no puede superar 150 caracteres")
 		return false
@@ -258,18 +264,24 @@ func validateObjectInput(w http.ResponseWriter, input objectInput) bool {
 	return true
 }
 
-func createObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+func createObject(w http.ResponseWriter, r *http.Request, db *sql.DB, userID int64) {
 	var input objectInput
 	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) {
 		return
 	}
 	values := input.values()
-	placeholders := make([]string, len(values))
 	columns := []string{"nombre", "tema", "primer_autor", "segundo_autor", "tercer_autor", "prima_principal", "prima_secundaria", "prima_terciaria", "tecnica_principal", "tecnica_secundaria", "tecnica_terciaria", "inscripcion", "epoca", "origen", "largo_alto", "ancho", "espesor", "diametro", "descripcion", "anotacion", "calidad_imagen", "ubicacion_imagen", "inventario_anterior", "folio_real_imagen", "id_tipo", "id_ubicacion", "id_adquisicion"}
+	columns = append(columns, "created_at", "updated_at", "created_by", "updated_by")
+	placeholders := make([]string, len(values)+4)
 	for i := range values {
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
 	}
+	placeholders[len(values)] = "NOW()"
+	placeholders[len(values)+1] = "NOW()"
+	placeholders[len(values)+2] = fmt.Sprintf("$%d", len(values)+1)
+	placeholders[len(values)+3] = fmt.Sprintf("$%d", len(values)+1)
 	query := "INSERT INTO objeto (" + strings.Join(columns, ", ") + ") VALUES (" + strings.Join(placeholders, ", ") + ") RETURNING id_objeto"
+	values = append(values, userID)
 	var id int64
 	if err := db.QueryRowContext(r.Context(), query, values...).Scan(&id); err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_object", "No fue posible guardar el objeto; revisa sus referencias y valores")
@@ -278,7 +290,7 @@ func createObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"id_objeto": id}})
 }
 
-func updateObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+func updateObject(w http.ResponseWriter, r *http.Request, db *sql.DB, userID int64) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id < 1 {
 		writeError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
@@ -294,8 +306,8 @@ func updateObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	for i, column := range columns {
 		assignments[i] = fmt.Sprintf("%s = $%d", column, i+1)
 	}
-	values = append(values, id)
-	result, err := db.ExecContext(r.Context(), "UPDATE objeto SET "+strings.Join(assignments, ", ")+" WHERE id_objeto = $28", values...)
+	values = append(values, id, userID)
+	result, err := db.ExecContext(r.Context(), "UPDATE objeto SET "+strings.Join(assignments, ", ")+", updated_at = NOW(), updated_by = $29 WHERE id_objeto = $28 AND deleted_at IS NULL", values...)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_object", "No fue posible actualizar el objeto; revisa sus referencias y valores")
 		return
@@ -318,48 +330,23 @@ func deleteObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		writeError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
 		return
 	}
-
-	// Serialize deletion with movement creation: movement handlers lock this
-	// same object row before inserting a trajectory record.
-	tx, err := db.BeginTx(r.Context(), &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	session, ok := auth.CurrentSession(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthenticated", "Se requiere una sesión activa")
+		return
+	}
+	result, err := db.ExecContext(r.Context(), "UPDATE objeto SET deleted_at = NOW(), deleted_by = $2, updated_at = NOW(), updated_by = $2 WHERE id_objeto = $1 AND deleted_at IS NULL", id, session.UserID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible iniciar la baja del objeto")
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible dar de baja el objeto")
 		return
 	}
-	defer tx.Rollback()
-
-	var objectID int64
-	err = tx.QueryRowContext(r.Context(),
-		"SELECT id_objeto FROM objeto WHERE id_objeto = $1 FOR UPDATE", id,
-	).Scan(&objectID)
-	if errors.Is(err, sql.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
-		return
-	}
+	affected, err := result.RowsAffected()
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
-		return
-	}
-
-	var hasHistory bool
-	if err := tx.QueryRowContext(r.Context(),
-		"SELECT EXISTS (SELECT 1 FROM trayectoria WHERE id_objeto = $1)", id,
-	).Scan(&hasHistory); err != nil {
-		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible verificar el historial del objeto")
-		return
-	}
-	if hasHistory {
-		writeError(w, http.StatusConflict, "object_has_history",
-			"No se puede eliminar este objeto porque conserva registros de trayectoria")
-		return
-	}
-
-	if _, err := tx.ExecContext(r.Context(), "DELETE FROM objeto WHERE id_objeto = $1", id); err != nil {
-		writeError(w, http.StatusConflict, "object_referenced", "No se puede eliminar el objeto porque está relacionado con otros registros")
-		return
-	}
-	if err := tx.Commit(); err != nil {
 		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar la baja del objeto")
+		return
+	}
+	if affected == 0 {
+		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe o ya fue dado de baja")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -391,7 +378,7 @@ func listObjects(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 	}
 
-	conditions := make([]string, 0, 3)
+	conditions := []string{"o.deleted_at IS NULL"}
 	args := make([]any, 0, 3)
 	if query != "" {
 		args = append(args, "%"+query+"%")
