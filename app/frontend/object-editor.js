@@ -1,3 +1,5 @@
+import { catalogRequest as api, notify } from './catalog-components.js';
+
 const $ = (selector, root = document) => root.querySelector(selector);
 
 const TEXT_FIELDS = [
@@ -18,37 +20,14 @@ let dialog;
 let activeRole = "consulta";
 let busy = false;
 
-function csrfToken() {
-  const row = document.cookie.split("; ").find(value => value.startsWith("intervenciones_csrf="));
-  return row ? decodeURIComponent(row.split("=").slice(1).join("=")) : "";
-}
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
   })[c]);
 }
-function notify(message) {
-  const toast = $("#toast");
-  if (!toast) return;
-  toast.textContent = message;
-  toast.classList.add("on");
-  window.setTimeout(() => toast.classList.remove("on"), 2800);
-}
-async function api(path, options = {}) {
-  const headers = { Accept: "application/json", ...(options.headers || {}) };
-  if (options.method && options.method !== "GET") headers["X-CSRF-Token"] = csrfToken();
-  const response = await fetch(path, {
-    credentials: "same-origin", cache: "no-store", ...options, headers
-  });
-  if (response.status === 204) return null;
-  let payload = null;
-  try { payload = await response.json(); } catch (_) {}
-  if (!response.ok) {
-    if (response.status === 401) document.dispatchEvent(new CustomEvent("auth:expired"));
-    throw new Error(payload?.error?.message || "No fue posible completar la operación.");
-  }
-  return payload;
-}
+
+
 async function catalogOptions(path) {
   const payload = await api(path);
   return Array.isArray(payload?.data) ? payload.data : [];
