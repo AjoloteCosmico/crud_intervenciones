@@ -127,8 +127,13 @@ async function deleteType(id) {
     notify(error.message);
   }
 }
-export function initTypes(role = 'consulta') {
+export function setTypesRole(role = 'consulta') {
   activeRole = role;
+  const create = $('#types-create');
+  if (create) create.hidden = !canEdit();
+}
+export function initTypes(role = activeRole) {
+  setTypesRole(role);
   if (initialized) return;
   initialized = true;
   $('#types-create').addEventListener('click', () => openTypeEditor());
@@ -142,7 +147,6 @@ export function initTypes(role = 'consulta') {
     }
     if (remove) deleteType(remove.dataset.typeDelete);
   });
-  $('#types-create').hidden = !canEdit();
   loadTypes();
 }
 export function showTypes() {
