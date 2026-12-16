@@ -128,7 +128,9 @@ export function createCatalogForm({
     const label = document.createElement('label');
     const control = field.type === 'textarea'
       ? document.createElement('textarea')
-      : document.createElement('input');
+      : field.type === 'select'
+        ? document.createElement('select')
+        : document.createElement('input');
     const controlId = id + '-' + field.name;
     label.htmlFor = controlId;
     label.textContent = field.label + (field.required ? ' *' : '');
@@ -137,11 +139,23 @@ export function createCatalogForm({
     control.className = 'input';
     if (field.type === 'textarea') {
       control.rows = field.rows || 2;
+    } else if (field.type === 'select') {
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = field.placeholder || 'Seleccionar…';
+      control.appendChild(placeholder);
+      for (const optionData of (field.options || [])) {
+        const option = document.createElement('option');
+        option.value = optionData.value;
+        option.textContent = optionData.label;
+        control.appendChild(option);
+      }
     } else {
       control.type = field.type || 'text';
     }
     if (field.maxLength) control.maxLength = field.maxLength;
     if (field.required) control.required = true;
+    if (field.defaultValue !== undefined) control.dataset.defaultValue = String(field.defaultValue);
     if (field.placeholder) control.placeholder = field.placeholder;
     if (field.autocomplete) control.autocomplete = field.autocomplete;
     wrapper.append(label, control);
@@ -207,12 +221,30 @@ export function createCatalogForm({
       title.textContent = item ? titleEdit : titleNew;
       error.textContent = '';
       for (const field of fields) {
-        controls.get(field.name).value = item?.[field.name] ?? '';
+        const control = controls.get(field.name);
+        control.value = item?.[field.name] ?? control.dataset.defaultValue ?? '';
       }
       dialog.showModal();
       controls.get(fields[0].name)?.focus();
     },
     close() { dialog.close(); },
-    setError(message) { error.textContent = message; }
+    setError(message) { error.textContent = message; },
+    setOptions(name, options, placeholder = 'Seleccionar…') {
+      const control = controls.get(name);
+      if (!control || control.tagName !== 'SELECT') return;
+      const selected = control.value;
+      control.replaceChildren();
+      const first = document.createElement('option');
+      first.value = '';
+      first.textContent = placeholder;
+      control.appendChild(first);
+      for (const optionData of options) {
+        const option = document.createElement('option');
+        option.value = optionData.value;
+        option.textContent = optionData.label;
+        control.appendChild(option);
+      }
+      control.value = selected;
+    }
   };
 }
