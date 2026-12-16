@@ -93,7 +93,7 @@ function renderRows(items) {
       <td class="tr">${displayDimension(item.ancho)}</td>
       <td class="tc ${qualityAlert}">${quality ? `<span class="pill ${qualityClass}">${escapeHTML(quality)}</span>` : '—'}</td>
       <td class="tc">${escapeHTML(item.ultimo_movimiento || '—')}</td>
-      <td class="tc"><div class="catalog-actions">${currentRole === 'edicion' || currentRole === 'administrador' ? `<button class="icon-btn" type="button" data-object-edit="${escapeHTML(item.id_objeto)}" aria-label="Editar objeto ${escapeHTML(item.id_objeto)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button class="icon-btn" type="button" data-object-delete="${escapeHTML(item.id_objeto)}" aria-label="Eliminar objeto ${escapeHTML(item.id_objeto)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : '—'}</div></td>
+      <td class="tc"><div class="catalog-actions"><button class="icon-btn" type="button" data-object-history="${escapeHTML(item.id_objeto)}" aria-label="Ver trayectoria del objeto ${escapeHTML(item.id_objeto)}" title="Ver trayectoria"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></button>${currentRole === 'edicion' || currentRole === 'administrador' ? `<button class="icon-btn" type="button" data-object-edit="${escapeHTML(item.id_objeto)}" aria-label="Editar objeto ${escapeHTML(item.id_objeto)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button class="icon-btn" type="button" data-object-delete="${escapeHTML(item.id_objeto)}" aria-label="Dar de baja objeto ${escapeHTML(item.id_objeto)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : ''}</div></td>
     </tr>`;
   }).join('');
 }
@@ -166,8 +166,13 @@ export function initCatalog() {
   document.addEventListener('types:changed', loadTypes);
 
   $('#catalog-tbody').addEventListener('click', async event => {
+    const history = event.target.closest('[data-object-history]');
     const edit = event.target.closest('[data-object-edit]');
     const remove = event.target.closest('[data-object-delete]');
+    if (history) {
+      document.dispatchEvent(new CustomEvent('movement:navigate', { detail: { objectId: history.dataset.objectHistory } }));
+      return;
+    }
     if (edit) {
       const module = await import('./object-editor.js');
       module.editObject(edit.dataset.objectEdit);
