@@ -47,6 +47,7 @@ func New(db *sql.DB, secureCookies bool) *Service {
 }
 
 func (s *Service) RegisterPublic(mux *http.ServeMux) {
+	mux.HandleFunc("/api/v1/auth/register", s.register)
 	mux.HandleFunc("/api/v1/auth/login", s.login)
 	mux.HandleFunc("/api/v1/auth/me", s.me)
 	mux.HandleFunc("/api/v1/auth/logout", s.logout)
