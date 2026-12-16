@@ -222,6 +222,7 @@ svg .grid{stroke:var(--border);stroke-dasharray:3 4}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .toolbar .input{width:300px;max-width:100%}
 .toolbar .grow{flex:1}
+.catalog-actions{display:flex;gap:4px;justify-content:center}.catalog-actions .icon-btn{width:30px;height:30px}
 .table-wrap{max-height:62vh;overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:.92rem}
 th,td{height:42px;padding:0 12px;white-space:nowrap;border-bottom:1px solid var(--border)}
@@ -408,6 +409,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
           <h2 id="catalog-title">Colecciones</h2>
           <p class="hint" style="margin:5px 0 0">Consulta el inventario registrado en el sistema.</p>
         </div>
+        <button class="btn btn-primary" id="catalog-create" type="button" hidden><i class="fa-solid fa-plus" aria-hidden="true"></i> Nuevo objeto</button>
         <button class="btn btn-secondary" id="catalog-reload" type="button">
           <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar
         </button>
@@ -442,11 +444,11 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
               <th class="tr">Ancho (cm)</th>
               <th class="tc">Calidad img.</th>
               <th class="tc">Últ. movimiento</th>
-              
+              <th class="tc">Acciones</th>
             </tr>
           </thead>
           <tbody id="catalog-tbody">
-            <tr><td colspan="10" class="tc" style="height:90px;color:var(--muted)">Abre Objetos para consultar el catálogo.</td></tr>
+            <tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">Abre Objetos para consultar el catálogo.</td></tr>
           </tbody>
         </table>
       </div>
