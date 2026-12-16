@@ -49,7 +49,7 @@ async function api(path, options = {}) {
   }
   return payload;
 }
-async function catalogOptions(path, idKey) {
+async function catalogOptions(path) {
   const payload = await api(path);
   return Array.isArray(payload?.data) ? payload.data : [];
 }
@@ -59,7 +59,7 @@ function fieldMarkup([name, label, type]) {
   if (type === "textarea") control = `<textarea class="input" id="${id}" name="${name}" rows="3"></textarea>`;
   else if (type === "quality") control = `<select class="input" id="${id}" name="${name}"><option value="">Sin especificar</option><option>Alta</option><option>Media</option><option>Baja</option></select>`;
   else control = `<input class="input" id="${id}" name="${name}" type="${type}" ${type === "number" ? 'min="0" max="99999999.99" step="0.01"' : 'maxlength="150"'}>`;
-  return `<div class="field"><label for="${id}">${label}</label>${control}</div>`;
+  return `<div class="field ${type === "textarea" ? "c12" : "c6"}"><label for="${id}">${label}</label>${control}</div>`;
 }
 function selectMarkup(name, label, required) {
   return `<div class="field"><label for="obj-${name}">${label}${required ? ' <span class="req">*</span>' : ""}</label><select class="input" id="obj-${name}" name="${name}" ${required ? "required" : ""}><option value="">Seleccionar…</option></select></div>`;
@@ -74,15 +74,15 @@ function ensureDialog() {
       <div class="row-between" style="margin-bottom:18px"><div><div class="crumbs">Colecciones / Objetos</div><h2 id="objectEditorTitle">Nuevo objeto</h2><p class="hint">Los campos marcados con * son obligatorios.</p></div><button class="icon-btn" type="button" data-editor-close aria-label="Cerrar">×</button></div>
       <fieldset><legend>Identificación</legend><div class="grid12">
         <div class="field c8"><label for="obj-nombre">Nombre <span class="req">*</span></label><input class="input" id="obj-nombre" name="nombre" maxlength="150" required></div>
-        <div class="field c4"><label for="obj-id_tipo">Tipo <span class="req">*</span></label><select class="input" id="obj-id_tipo" name="id_tipo" required><option value="">Seleccionar…</option></select></div>
-        <div class="field c6"><label for="obj-id_adquisicion">Adquisición <span class="req">*</span></label><select class="input" id="obj-id_adquisicion" name="id_adquisicion" required><option value="">Seleccionar…</option></select></div>
+        <div class="field c4"><label for="obj-id_tipo">Tipo </label><select class="input" id="obj-id_tipo" name="id_tipo"><option value="">Seleccionar…</option></select></div>
+        <div class="field c6"><label for="obj-id_adquisicion">Adquisición </label><select class="input" id="obj-id_adquisicion" name="id_adquisicion"><option value="">Seleccionar…</option></select></div>
         <div class="field c6"><label for="obj-id_ubicacion">Ubicación actual</label><select class="input" id="obj-id_ubicacion" name="id_ubicacion"><option value="">Sin asignar</option></select></div>
       </div></fieldset>
       <fieldset><legend>Autoría, tema y procedencia</legend><div class="grid12">
         ${TEXT_FIELDS.slice(0,3).map(fieldMarkup).join("")}
         ${fieldMarkup(TEXT_FIELDS[3])}${fieldMarkup(TEXT_FIELDS[11])}${fieldMarkup(TEXT_FIELDS[12])}
       </div></fieldset>
-      <fieldset><legend>Materia prima y técnica</legend><div class="grid12">${TEXT_FIELDS.slice(4,11).map(fieldMarkup).join("")}</div></fieldset>
+      <fieldset><legend>Materia prima y técnica</legend><div class="grid12">${TEXT_FIELDS.slice(4,10).map(fieldMarkup).join("")}</div></fieldset>
       <fieldset><legend>Dimensiones (cm)</legend><div class="grid12">${TEXT_FIELDS.slice(13,17).map(fieldMarkup).join("")}</div></fieldset>
       <fieldset><legend>Descripción e inscripción</legend><div class="grid12">${TEXT_FIELDS.slice(10,11).map(fieldMarkup).join("")}${TEXT_FIELDS.slice(17,19).map(fieldMarkup).join("")}</div></fieldset>
       <fieldset><legend>Imagen e inventario</legend><div class="grid12">${TEXT_FIELDS.slice(19).map(fieldMarkup).join("")}</div></fieldset>
@@ -231,4 +231,19 @@ export function createObject() {
 export function editObject(id) {
   if (dialog) dialog.dataset.objectId = String(id);
   openEditor(id);
+}
+
+export async function removeObject(id) {
+  if (activeRole !== "edicion" && activeRole !== "administrador") {
+    notify("Tu rol tiene permisos de consulta.");
+    return;
+  }
+  if (!window.confirm("¿Eliminar definitivamente el objeto #" + id + "? Solo será posible si no conserva registros de trayectoria ni otras referencias.")) return;
+  try {
+    await api("/api/v1/objetos/" + encodeURIComponent(id), { method: "DELETE" });
+    notify("Objeto eliminado.");
+    document.dispatchEvent(new CustomEvent("objects:changed"));
+  } catch (error) {
+    notify(error.message);
+  }
 }
