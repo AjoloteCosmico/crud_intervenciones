@@ -199,6 +199,13 @@ FROM ubicacion WHERE id_ubicacion = $1`, input.DestinationLocationID).Scan(&dest
 		return
 	}
 
+	// El campo destino original tiene límite de 150 caracteres. La ubicación
+	// completa queda referenciada por ubicacion_destino_id.
+	legacyDestination := destination
+	if runes := []rune(legacyDestination); len(runes) > 150 {
+		legacyDestination = string(runes[:150])
+	}
+
 	var movementID int64
 	err = tx.QueryRowContext(r.Context(), `
 INSERT INTO trayectoria
@@ -207,7 +214,7 @@ INSERT INTO trayectoria
 	 observaciones, created_at, updated_at, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), NOW(), NOW(), $9, $9)
 RETURNING id_trayectoria`,
-		destination, objectID, movementDate, nullableIntArg(currentLocation), input.DestinationLocationID,
+		legacyDestination, objectID, movementDate, nullableIntArg(currentLocation), input.DestinationLocationID,
 		strings.TrimSpace(input.Responsible), strings.TrimSpace(input.Reason),
 		strings.TrimSpace(input.Observations), userID).Scan(&movementID)
 	if err != nil {
