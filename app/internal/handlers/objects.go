@@ -398,7 +398,7 @@ func listObjects(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	if query != "" {
 		args = append(args, "%"+query+"%")
 		p := fmt.Sprintf("$%d", len(args))
-		conditions = append(conditions, "(o.nombre ILIKE "+p+" OR o.tema ILIKE "+p+" OR o.primer_autor ILIKE "+p+" OR o.segundo_autor ILIKE "+p+" OR o.tercer_autor ILIKE "+p+" OR o.epoca ILIKE "+p+")")
+		conditions = append(conditions, "(o.id_objeto::text ILIKE "+p+" OR o.nombre ILIKE "+p+" OR o.tema ILIKE "+p+" OR o.primer_autor ILIKE "+p+" OR o.segundo_autor ILIKE "+p+" OR o.tercer_autor ILIKE "+p+" OR o.epoca ILIKE "+p+")")
 	}
 	if typeID != nil {
 		args = append(args, *typeID)
