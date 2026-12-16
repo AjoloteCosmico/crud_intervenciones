@@ -9,6 +9,13 @@ let totalItems = 0;
 let searchTimer = null;
 let requestSequence = 0;
 let currentItems = [];
+let currentRole = 'consulta';
+
+export function setCatalogRole(role) {
+  currentRole = role || 'consulta';
+  const button = $('#catalog-create');
+  if (button) button.hidden = currentRole !== 'edicion' && currentRole !== 'administrador';
+}
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -86,6 +93,7 @@ function renderRows(items) {
       <td class="tr">${displayDimension(item.ancho)}</td>
       <td class="tc ${qualityAlert}">${quality ? `<span class="pill ${qualityClass}">${escapeHTML(quality)}</span>` : '—'}</td>
       <td class="tc">${escapeHTML(item.ultimo_movimiento || '—')}</td>
+      <td class="tc"><div class="catalog-actions">${currentRole === 'edicion' || currentRole === 'administrador' ? `<button class="icon-btn" type="button" data-object-edit="${escapeHTML(item.id_objeto)}" aria-label="Editar objeto ${escapeHTML(item.id_objeto)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button><button class="icon-btn" type="button" data-object-delete="${escapeHTML(item.id_objeto)}" aria-label="Eliminar objeto ${escapeHTML(item.id_objeto)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : '—'}</div></td>
     </tr>`;
   }).join('');
 }
@@ -155,6 +163,23 @@ export function initCatalog() {
   if (initialized) return;
   initialized = true;
 
+  $('#catalog-tbody').addEventListener('click', async event => {
+    const edit = event.target.closest('[data-object-edit]');
+    const remove = event.target.closest('[data-object-delete]');
+    if (edit) {
+      const module = await import('./object-editor.js');
+      module.editObject(edit.dataset.objectEdit);
+      return;
+    }
+    if (remove) {
+      const module = await import('./object-editor.js');
+      await module.removeObject(remove.dataset.objectDelete);
+    }
+  });
+  $('#catalog-create').addEventListener('click', async () => {
+    const module = await import('./object-editor.js');
+    module.createObject();
+  });
   $('#catalog-search').addEventListener('input', () => {
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(resetAndLoad, 300);
