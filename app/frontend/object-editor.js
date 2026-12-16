@@ -87,12 +87,13 @@ function ensureDialog() {
       <fieldset><legend>Descripción e inscripción</legend><div class="grid12">${TEXT_FIELDS.slice(10,11).map(fieldMarkup).join("")}${TEXT_FIELDS.slice(17,19).map(fieldMarkup).join("")}</div></fieldset>
       <fieldset><legend>Imagen e inventario</legend><div class="grid12">${TEXT_FIELDS.slice(19).map(fieldMarkup).join("")}</div></fieldset>
       <div id="objectEditorError" role="alert" class="err" style="margin:10px 0"></div>
-      <div class="actionbar"><span class="hint">Los cambios se guardan en el inventario.</span><div class="right"><button type="button" class="btn btn-secondary" data-editor-close>Cancelar</button><button type="submit" class="btn btn-primary" id="objectEditorSave">Guardar objeto</button></div></div>
+      <div class="actionbar"><span class="hint">Los cambios se guardan en el inventario.</span><div class="right"><button type="button" class="btn btn-danger-outline hidden" id="objectEditorDelete">Eliminar objeto</button><button type="button" class="btn btn-secondary" data-editor-close>Cancelar</button><button type="submit" class="btn btn-primary" id="objectEditorSave">Guardar objeto</button></div></div>
     </form>`;
   document.body.appendChild(dialog);
   dialog.querySelectorAll("[data-editor-close]").forEach(button => button.addEventListener("click", () => dialog.close()));
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   $("#objectEditorForm", dialog).addEventListener("submit", saveObject);
+  $("#objectEditorDelete", dialog).addEventListener("click", deleteObject);
 }
 async function fillSelect(name, items, valueKey, labelFn) {
   const select = $("#obj-" + name, dialog);
@@ -146,6 +147,7 @@ async function openEditor(id = null) {
   $("#objectEditorError", dialog).textContent = "";
   $("#objectEditorTitle", dialog).textContent = id ? "Editar objeto #" + id : "Registrar objeto";
   $("#objectEditorSave", dialog).disabled = true;
+  $("#objectEditorDelete", dialog).classList.toggle("hidden", id === null);
   try {
     await loadFormCatalogs();
     if (id !== null) {
@@ -159,6 +161,28 @@ async function openEditor(id = null) {
     $("#obj-nombre", dialog).focus();
   } catch (error) {
     notify(error.message);
+  }
+}
+async function deleteObject() {
+  const id = dialog.dataset.objectId || "";
+  if (!id || busy) return;
+  if (!window.confirm("¿Eliminar definitivamente este objeto? La operación solo será posible si no tiene registros de trayectoria ni otras referencias.")) return;
+  busy = true;
+  const button = $("#objectEditorDelete", dialog);
+  button.disabled = true;
+  button.textContent = "Eliminando…";
+  try {
+    await api("/api/v1/objetos/" + encodeURIComponent(id), { method: "DELETE" });
+    dialog.close();
+    dialog.dataset.objectId = "";
+    notify("Objeto eliminado.");
+    document.dispatchEvent(new CustomEvent("objects:changed"));
+  } catch (error) {
+    $("#objectEditorError", dialog).textContent = error.message;
+  } finally {
+    busy = false;
+    button.disabled = false;
+    button.textContent = "Eliminar objeto";
   }
 }
 async function saveObject(event) {
