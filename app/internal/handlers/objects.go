@@ -49,12 +49,27 @@ func Register(mux *http.ServeMux, db *sql.DB) {
 	})
 
 	mux.HandleFunc("/api/v1/catalogos/tipos", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			w.Header().Set("Allow", http.MethodGet)
+		switch r.Method {
+		case http.MethodGet:
+			listTypes(w, r, db)
+		case http.MethodPost:
+			if requireEditor(w, r) {
+				createType(w, r, db)
+			}
+		default:
+			w.Header().Set("Allow", "GET, POST")
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Método no permitido")
-			return
 		}
-		listTypes(w, r, db)
+	})
+	mux.HandleFunc("PUT /api/v1/catalogos/tipos/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if requireEditor(w, r) {
+			updateType(w, r, db)
+		}
+	})
+	mux.HandleFunc("DELETE /api/v1/catalogos/tipos/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if requireEditor(w, r) {
+			deleteType(w, r, db)
+		}
 	})
 }
 
@@ -481,6 +496,120 @@ LEFT JOIN ubicacion u ON u.id_ubicacion = o.id_ubicacion` + where +
 		"data":       items,
 		"pagination": pagination{Limit: limit, Offset: offset, Total: total},
 	})
+}
+
+type typeInput struct {
+	Nombre string `json:"nombre"`
+}
+
+func parseTypeID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		writeError(w, http.StatusBadRequest, "invalid_type_id", "El identificador del tipo no es válido")
+		return 0, false
+	}
+	return id, true
+}
+
+func validateTypeName(w http.ResponseWriter, name string) (string, bool) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		writeError(w, http.StatusBadRequest, "invalid_type_name", "El nombre del tipo es obligatorio")
+		return "", false
+	}
+	if len([]rune(name)) > 100 {
+		writeError(w, http.StatusBadRequest, "invalid_type_name", "El nombre del tipo no puede superar 100 caracteres")
+		return "", false
+	}
+	return name, true
+}
+
+func createType(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	var input typeInput
+	if !decodeRequest(w, r, &input) {
+		return
+	}
+	name, ok := validateTypeName(w, input.Nombre)
+	if !ok {
+		return
+	}
+	var exists bool
+	if err := db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM tipo WHERE LOWER(BTRIM(nombre)) = LOWER($1))", name).Scan(&exists); err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible validar el nombre del tipo")
+		return
+	}
+	if exists {
+		writeError(w, http.StatusConflict, "duplicate_type", "Ya existe un tipo con ese nombre")
+		return
+	}
+	var id int64
+	if err := db.QueryRowContext(r.Context(), "INSERT INTO tipo (nombre) VALUES ($1) RETURNING id_tipo", name).Scan(&id); err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible crear el tipo")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{"id_tipo": id, "nombre": name}})
+}
+
+func updateType(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	id, ok := parseTypeID(w, r)
+	if !ok {
+		return
+	}
+	var input typeInput
+	if !decodeRequest(w, r, &input) {
+		return
+	}
+	name, ok := validateTypeName(w, input.Nombre)
+	if !ok {
+		return
+	}
+	var exists bool
+	if err := db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM tipo WHERE LOWER(BTRIM(nombre)) = LOWER($1) AND id_tipo <> $2)", name, id).Scan(&exists); err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible validar el nombre del tipo")
+		return
+	}
+	if exists {
+		writeError(w, http.StatusConflict, "duplicate_type", "Ya existe otro tipo con ese nombre")
+		return
+	}
+	result, err := db.ExecContext(r.Context(), "UPDATE tipo SET nombre = $1 WHERE id_tipo = $2", name, id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible actualizar el tipo")
+		return
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar la actualización")
+		return
+	}
+	if affected == 0 {
+		writeError(w, http.StatusNotFound, "type_not_found", "El tipo no existe")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id_tipo": id, "nombre": name}})
+}
+
+func deleteType(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	id, ok := parseTypeID(w, r)
+	if !ok {
+		return
+	}
+	result, err := db.ExecContext(r.Context(), "DELETE FROM tipo WHERE id_tipo = $1", id)
+	if err != nil {
+		// La llave foránea impide borrar tipos que ya están asignados a objetos.
+		writeError(w, http.StatusConflict, "type_in_use", "No se puede eliminar este tipo porque está asignado a uno o más objetos")
+		return
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar la eliminación")
+		return
+	}
+	if affected == 0 {
+		writeError(w, http.StatusNotFound, "type_not_found", "El tipo no existe")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func listTypes(w http.ResponseWriter, r *http.Request, db *sql.DB) {
