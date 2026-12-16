@@ -152,7 +152,8 @@ async function loadHistory() {
 async function selectObject(id, openForm = false) {
   const object = objects.find(item => String(item.id_objeto) === String(id));
   if (!object) {
-    await loadObjects($('#movements-search').value.trim());
+    $('#movements-search').value = String(id);
+    await loadObjects(String(id));
   }
   selectedObject = objects.find(item => String(item.id_objeto) === String(id)) || null;
   if (!selectedObject) return;
