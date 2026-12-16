@@ -171,12 +171,12 @@ async function deleteObject() {
   busy = true;
   const button = $("#objectEditorDelete", dialog);
   button.disabled = true;
-  button.textContent = "Eliminando…";
+  button.textContent = "Dando de baja…";
   try {
     await api("/api/v1/objetos/" + encodeURIComponent(id), { method: "DELETE" });
     dialog.close();
     dialog.dataset.objectId = "";
-    notify("Objeto eliminado.");
+    notify("Objeto dado de baja.");
     document.dispatchEvent(new CustomEvent("objects:changed"));
   } catch (error) {
     $("#objectEditorError", dialog).textContent = error.message;
