@@ -349,6 +349,12 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 
 
 .auth-tabs{display:flex;gap:8px;margin:0 0 18px}.auth-tabs .btn{flex:1}
+#auth-status{color:var(--danger);font-size:.85rem;min-height:1.2em;margin:12px 0 0}
+.auth-note{color:var(--muted);font-size:.76rem;border-top:1px solid var(--border);padding-top:12px;margin:16px 0 0}
+#registerForm[hidden],#loginForm[hidden]{display:none!important}
+.login-stage{min-width:0}
+.login-card{max-height:calc(100vh - 48px);overflow:auto}
+@media(max-width:600px){.login-stage{padding:16px}.login-body{padding:24px 20px}.login-card{max-height:calc(100vh - 32px)}#s-login>.band-v{width:14px}}
 </style>
 </head>
 <body>
@@ -601,6 +607,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
         </div>
         <div class="table-foot"><span id="movements-history-count" aria-live="polite">Historial sin consultar</span></div>
       </section>
+    </section>
     <section id="v-users" class="hidden" aria-labelledby="users-title">
       <div class="page-head"><div><div class="crumbs">Administración / Seguridad</div><h2 id="users-title">Usuarios y permisos</h2><p class="hint">Administra cuentas, roles y acceso al sistema.</p></div>
         <button class="btn btn-secondary" id="users-reload" type="button"><i class="fa-solid fa-rotate"></i> Actualizar</button></div>
@@ -609,7 +616,6 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
       <tbody id="users-tbody"><tr><td colspan="7" class="tc">Abre Usuarios para consultar las cuentas.</td></tr></tbody></table></div>
       <div class="table-foot"><span id="users-count" aria-live="polite">Usuarios sin consultar</span></div>
       <h3 style="margin:28px 0 14px">Roles y permisos</h3><div id="roles-list"></div>
-    </section>
     </section>
     </main>
     <div class="band-v side-band" aria-hidden="true"></div>
