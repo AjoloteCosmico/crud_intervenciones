@@ -72,7 +72,7 @@ function buildParams() {
 function renderRows(items) {
   const tbody = $('#catalog-tbody');
   if (!items.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="tc" style="height:90px;color:var(--muted)">No hay objetos que coincidan con la consulta.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">No hay objetos que coincidan con la consulta.</td></tr>';
     return;
   }
 
@@ -108,7 +108,7 @@ function updatePagination() {
 }
 
 function setLoading() {
-  $('#catalog-tbody').innerHTML = '<tr><td colspan="10" class="tc" style="height:90px;color:var(--muted)"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Consultando objetos…</td></tr>';
+  $('#catalog-tbody').innerHTML = '<tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Consultando objetos…</td></tr>';
   $('#catalog-count').textContent = 'Consultando catálogo…';
   $('#catalog-prev').disabled = true;
   $('#catalog-next').disabled = true;
@@ -132,7 +132,7 @@ async function loadObjects() {
 
     currentItems = [];
     totalItems = 0;
-    $('#catalog-tbody').innerHTML = `<tr><td colspan="10" class="tc" style="height:90px;color:var(--danger)">${escapeHTML(error.message)} <button class="link" type="button" id="catalog-retry">Reintentar</button></td></tr>`;
+    $('#catalog-tbody').innerHTML = `<tr><td colspan="11" class="tc" style="height:90px;color:var(--danger)">${escapeHTML(error.message)} <button class="link" type="button" id="catalog-retry">Reintentar</button></td></tr>`;
     $('#catalog-count').textContent = 'No se pudo cargar el catálogo';
     $('#catalog-prev').disabled = true;
     $('#catalog-next').disabled = true;
