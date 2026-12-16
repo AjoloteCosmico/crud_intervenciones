@@ -159,6 +159,7 @@ async function selectObject(id, openForm = false) {
   $('#movements-history-panel').hidden = false;
   await loadHistory();
   if (openForm && canEdit()) {
+    await loadLocations();
     movementForm.setOptions('ubicacion_destino_id', locations.map(item => ({
       value: item.id_ubicacion, label: locationName(item)
     })), 'Seleccionar ubicación destino…');
