@@ -50,10 +50,10 @@ function locationLabel(item) {
   ].filter(Boolean).join(' · ');
 }
 
-function render() {
+function render(visibleItems = items) {
   renderCatalogTable({
     tbody: $('#locations-tbody'),
-    items,
+    items: visibleItems,
     columns: [
       { key: 'id_ubicacion', className: 'tr' },
       { value: locationLabel, className: 'tl' },
@@ -129,26 +129,7 @@ export function initLocations(role = activeRole) {
   $('#locations-reload').addEventListener('click', loadLocations);
   $('#locations-search').addEventListener('input', () => {
     const query = $('#locations-search').value.trim().toLocaleLowerCase();
-    const filtered = items.filter(item => locationLabel(item).toLocaleLowerCase().includes(query));
-    renderCatalogTable({
-      tbody: $('#locations-tbody'), items: filtered,
-      columns: [
-        { key: 'id_ubicacion', className: 'tr' },
-        { value: locationLabel, className: 'tl' },
-        { key: 'almacen', className: 'tl' },
-        { key: 'sala', className: 'tl' },
-        { value: item => item.rack ? 'Rack ' + item.rack : '—', className: 'tl' },
-        { value: item => item.contenedor ? 'Contenedor ' + item.contenedor : '—', className: 'tl' },
-        { value: item => item.charola ? 'Charola ' + item.charola : '—', className: 'tl' },
-        { value: item => item.caja ? 'Caja ' + item.caja : '—', className: 'tl' }
-      ],
-      actions: [
-        { key: 'edit', label: 'Editar', className: 'btn btn-secondary btn-sm', idKey: 'id_ubicacion' },
-        { key: 'delete', label: 'Eliminar', className: 'btn btn-danger-outline btn-sm', idKey: 'id_ubicacion' }
-      ],
-      canEdit: canEdit(), colspan: 9,
-      emptyMessage: 'No hay ubicaciones que coincidan con la búsqueda.'
-    });
+    render(items.filter(item => locationLabel(item).toLocaleLowerCase().includes(query)));
   });
   $('#locations-tbody').addEventListener('click', event => {
     const button = event.target.closest('[data-catalog-action]');
