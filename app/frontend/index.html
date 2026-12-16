@@ -370,7 +370,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
     <nav class="sidebar" aria-label="Menú principal">
       <h3>Principal</h3><button class="nav-item" type="button" data-view="dashboard" aria-current="page"><i class="fa-solid fa-house"></i> Inicio</button>
       <h3>Colecciones</h3><button class="nav-item" type="button" data-view="catalog"><i class="fa-solid fa-landmark"></i> Objetos</button>
-      <h3>Catálogos</h3><button class="nav-item" type="button" data-view="types"><i class="fa-solid fa-tag"></i> Tipos</button><button class="nav-item" type="button" data-coming="Ubicaciones"><i class="fa-solid fa-location-dot"></i> Ubicaciones</button><button class="nav-item" type="button" data-coming="Adquisiciones"><i class="fa-solid fa-handshake"></i> Adquisiciones</button><button class="nav-item" type="button" data-coming="Movimientos"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</button>
+      <h3>Catálogos</h3><button class="nav-item" type="button" data-view="types"><i class="fa-solid fa-tag"></i> Tipos</button><button class="nav-item" type="button" data-view="locations"><i class="fa-solid fa-location-dot"></i> Ubicaciones</button><button class="nav-item" type="button" data-coming="Adquisiciones"><i class="fa-solid fa-handshake"></i> Adquisiciones</button><button class="nav-item" type="button" data-coming="Movimientos"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</button>
       <div class="sidebar-bottom"><span class="hint">Sesión protegida</span><span class="role-chip" id="current-role"></span></div>
     </nav>
     <main><section id="v-dashboard">
@@ -486,6 +486,34 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
         </table>
       </div>
       <div class="table-foot"><span id="types-count" aria-live="polite">Catálogo sin consultar</span></div>
+    </section>
+
+    <section id="v-locations" class="hidden" aria-labelledby="locations-title">
+      <div class="page-head">
+        <div>
+          <div class="crumbs">Sistema de colecciones / Catálogos</div>
+          <h2 id="locations-title">Ubicaciones</h2>
+          <p class="hint" style="margin:5px 0 0">Administra almacenes, salas y contenedores donde se resguardan los objetos.</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-secondary" id="locations-reload" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar</button>
+          <button class="btn btn-primary" id="locations-create" type="button" hidden><i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva ubicación</button>
+        </div>
+      </div>
+      <div class="toolbar" role="search" aria-label="Buscar ubicaciones">
+        <input class="input" id="locations-search" type="search" placeholder="Buscar almacén, sala, rack o contenedor…" aria-label="Buscar ubicaciones" autocomplete="off">
+      </div>
+      <div class="table-wrap">
+        <table aria-describedby="locations-count">
+          <thead><tr>
+            <th class="tr">ID</th><th class="tl">Ubicación completa</th><th class="tl">Almacén</th>
+            <th class="tl">Sala</th><th class="tl">Rack</th><th class="tl">Contenedor</th>
+            <th class="tl">Charola</th><th class="tl">Caja</th><th class="tc">Acciones</th>
+          </tr></thead>
+          <tbody id="locations-tbody"><tr><td colspan="9" class="tc">Abre Ubicaciones para consultar el catálogo.</td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-foot"><span id="locations-count" aria-live="polite">Catálogo sin consultar</span></div>
     </section>
     </main>
     <div class="band-v side-band" aria-hidden="true"></div>
