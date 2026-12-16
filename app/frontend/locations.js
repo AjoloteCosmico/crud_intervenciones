@@ -41,11 +41,11 @@ const form = createCatalogForm({
 
 function locationLabel(item) {
   return [
-    item.almacen,
     item.sala,
     item.rack ? 'Rack ' + item.rack : '',
     item.contenedor ? 'Contenedor ' + item.contenedor : '',
     item.charola ? 'Charola ' + item.charola : '',
+    item.almacen,
     item.caja ? 'Caja ' + item.caja : ''
   ].filter(Boolean).join(' · ');
 }
@@ -72,7 +72,9 @@ function render(visibleItems = items) {
     colspan: 9,
     emptyMessage: 'Aún no hay ubicaciones registradas. Crea la primera con “Nueva ubicación”.'
   });
-  $('#locations-count').textContent = `${items.length} ubicaci${items.length === 1 ? 'ón' : 'ones'} registradas`;
+  $('#locations-count').textContent = visibleItems.length === items.length
+    ? `${items.length} ubicaci${items.length === 1 ? 'ón' : 'ones'} registradas`
+    : `${visibleItems.length} de ${items.length} ubicaciones`;
 }
 
 async function loadLocations() {
