@@ -3,6 +3,7 @@ import { initDashboard, setDashboardUser } from './dashboard.js';
 import { showCatalog, setCatalogRole } from './catalog.js';
 import { initObjectEditor } from './object-editor.js';
 import { initTypes, setTypesRole, showTypes } from './types.js';
+import { initLocations, setLocationsRole, showLocations } from './locations.js';
 const $ = (selector) => document.querySelector(selector);
 const loginSection = $('#s-login');
 const appSection = $('#s-app');
@@ -36,11 +37,13 @@ function navigate(view) {
   const dashboard = $('#v-dashboard');
   const catalog = $('#v-catalog');
   const types = $('#v-types');
-  if (!dashboard || !catalog || !types) return;
+  const locations = $('#v-locations');
+  if (!dashboard || !catalog || !types || !locations) return;
 
   dashboard.classList.toggle('hidden', view !== 'dashboard');
   catalog.classList.toggle('hidden', view !== 'catalog');
   types.classList.toggle('hidden', view !== 'types');
+  locations.classList.toggle('hidden', view !== 'locations');
   document.querySelectorAll('[data-view]').forEach(button => {
     if (button.classList.contains('nav-item')) {
       if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
@@ -50,6 +53,7 @@ function navigate(view) {
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (view === 'catalog') showCatalog();
   if (view === 'types') showTypes();
+  if (view === 'locations') showLocations();
 }
 
 document.addEventListener('click', event => {
@@ -71,9 +75,11 @@ function showApp(user) {
   setDashboardUser(user);
   setCatalogRole(user.rol);
   setTypesRole(user.rol);
+  setLocationsRole(user.rol);
   document.querySelectorAll('[data-object-create]').forEach(button => { button.hidden = user.rol !== 'edicion' && user.rol !== 'administrador'; });
   initObjectEditor(user.rol);
   initTypes(user.rol);
+  initLocations(user.rol);
   initDashboard(logout);
   navigate('dashboard');
 }
