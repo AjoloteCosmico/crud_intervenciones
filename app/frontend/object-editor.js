@@ -87,7 +87,7 @@ function ensureDialog() {
       <fieldset><legend>Descripción e inscripción</legend><div class="grid12">${TEXT_FIELDS.slice(10,11).map(fieldMarkup).join("")}${TEXT_FIELDS.slice(17,19).map(fieldMarkup).join("")}</div></fieldset>
       <fieldset><legend>Imagen e inventario</legend><div class="grid12">${TEXT_FIELDS.slice(19).map(fieldMarkup).join("")}</div></fieldset>
       <div id="objectEditorError" role="alert" class="err" style="margin:10px 0"></div>
-      <div class="actionbar"><span class="hint">Los cambios se guardan en el inventario.</span><div class="right"><button type="button" class="btn btn-danger-outline hidden" id="objectEditorDelete">Eliminar objeto</button><button type="button" class="btn btn-secondary" data-editor-close>Cancelar</button><button type="submit" class="btn btn-primary" id="objectEditorSave">Guardar objeto</button></div></div>
+      <div class="actionbar"><span class="hint">Los cambios se guardan en el inventario.</span><div class="right"><button type="button" class="btn btn-danger-outline hidden" id="objectEditorDelete">Dar de baja</button><button type="button" class="btn btn-secondary" data-editor-close>Cancelar</button><button type="submit" class="btn btn-primary" id="objectEditorSave">Guardar objeto</button></div></div>
     </form>`;
   document.body.appendChild(dialog);
   dialog.querySelectorAll("[data-editor-close]").forEach(button => button.addEventListener("click", () => dialog.close()));
@@ -167,7 +167,7 @@ async function openEditor(id = null) {
 async function deleteObject() {
   const id = dialog.dataset.objectId || "";
   if (!id || busy) return;
-  if (!window.confirm("¿Eliminar definitivamente este objeto? La operación solo será posible si no tiene registros de trayectoria ni otras referencias.")) return;
+  if (!window.confirm("¿Dar de baja este objeto? Dejará de aparecer en el catálogo, pero se conservarán sus registros de trayectoria.")) return;
   busy = true;
   const button = $("#objectEditorDelete", dialog);
   button.disabled = true;
@@ -183,7 +183,7 @@ async function deleteObject() {
   } finally {
     busy = false;
     button.disabled = false;
-    button.textContent = "Eliminar objeto";
+    button.textContent = "Dar de baja";
   }
 }
 async function saveObject(event) {
@@ -239,7 +239,7 @@ export async function removeObject(id) {
     notify("Tu rol tiene permisos de consulta.");
     return;
   }
-  if (!window.confirm("¿Eliminar definitivamente el objeto #" + id + "? Solo será posible si no conserva registros de trayectoria ni otras referencias.")) return;
+  if (!window.confirm("¿Dar de baja el objeto #" + id + "? Dejará de aparecer en el catálogo, pero se conservarán sus registros de trayectoria.")) return;
   try {
     await api("/api/v1/objetos/" + encodeURIComponent(id), { method: "DELETE" });
     notify("Objeto eliminado.");
