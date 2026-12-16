@@ -1,39 +1,38 @@
 -- +goose Up
--- Extiende trayectoria sin eliminar ni sobrescribir los datos históricos existentes.
+-- Completa el esquema de movimientos de forma compatible con instalaciones
+-- donde la migración 20261214140000 ya creó algunas o todas estas columnas.
 ALTER TABLE trayectoria
-    ADD COLUMN fecha_movimiento DATE,
-    ADD COLUMN ubicacion_origen_id INTEGER REFERENCES ubicacion (id_ubicacion),
-    ADD COLUMN ubicacion_destino_id INTEGER REFERENCES ubicacion (id_ubicacion),
-    ADD COLUMN responsable VARCHAR(180),
-    ADD COLUMN motivo VARCHAR(500),
-    ADD COLUMN observaciones TEXT,
-    ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    ADD COLUMN created_by INTEGER REFERENCES usuario (id_usuario),
-    ADD COLUMN updated_by INTEGER REFERENCES usuario (id_usuario);
+    ADD COLUMN IF NOT EXISTS fecha_movimiento DATE,
+    ADD COLUMN IF NOT EXISTS ubicacion_origen_id INTEGER REFERENCES ubicacion (id_ubicacion),
+    ADD COLUMN IF NOT EXISTS ubicacion_destino_id INTEGER REFERENCES ubicacion (id_ubicacion),
+    ADD COLUMN IF NOT EXISTS responsable VARCHAR(180),
+    ADD COLUMN IF NOT EXISTS motivo VARCHAR(500),
+    ADD COLUMN IF NOT EXISTS observaciones TEXT,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS created_by INTEGER REFERENCES usuario (id_usuario),
+    ADD COLUMN IF NOT EXISTS updated_by INTEGER REFERENCES usuario (id_usuario);
 
--- Conserva la fecha que ya existía en los registros anteriores.
+-- Mantiene las fechas y datos históricos; solo completa fechas faltantes.
 UPDATE trayectoria
-SET fecha_movimiento = COALESCE(fecha_termino, fecha_inicio)
-WHERE fecha_movimiento IS NULL;
+SET fecha_movimiento = COALESCE(fecha_movimiento, fecha_termino, fecha_inicio),
+    created_at = COALESCE(created_at, NOW()),
+    updated_at = COALESCE(updated_at, created_at, NOW());
 
-CREATE INDEX idx_trayectoria_fecha_movimiento
+ALTER TABLE trayectoria
+    ALTER COLUMN created_at SET DEFAULT NOW(),
+    ALTER COLUMN created_at SET NOT NULL,
+    ALTER COLUMN updated_at SET DEFAULT NOW(),
+    ALTER COLUMN updated_at SET NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_trayectoria_fecha_movimiento
     ON trayectoria (fecha_movimiento DESC, id_trayectoria DESC);
-CREATE INDEX idx_trayectoria_ubicacion_destino
+CREATE INDEX IF NOT EXISTS idx_trayectoria_ubicacion_destino
     ON trayectoria (ubicacion_destino_id);
 
 -- +goose Down
 DROP INDEX IF EXISTS idx_trayectoria_ubicacion_destino;
 DROP INDEX IF EXISTS idx_trayectoria_fecha_movimiento;
 
-ALTER TABLE trayectoria
-    DROP COLUMN IF EXISTS updated_by,
-    DROP COLUMN IF EXISTS created_by,
-    DROP COLUMN IF EXISTS updated_at,
-    DROP COLUMN IF EXISTS created_at,
-    DROP COLUMN IF EXISTS observaciones,
-    DROP COLUMN IF EXISTS motivo,
-    DROP COLUMN IF EXISTS responsable,
-    DROP COLUMN IF EXISTS ubicacion_destino_id,
-    DROP COLUMN IF EXISTS ubicacion_origen_id,
-    DROP COLUMN IF EXISTS fecha_movimiento;
+-- No se eliminan columnas: pueden contener datos históricos o haber sido
+-- creadas por una migración anterior en instalaciones ya desplegadas.
