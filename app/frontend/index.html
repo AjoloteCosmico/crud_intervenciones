@@ -564,7 +564,13 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
           <tbody id="movements-objects-tbody"><tr><td colspan="5" class="tc">Consultando inventario…</td></tr></tbody>
         </table>
       </div>
-      <div class="table-foot"><span id="movements-objects-count" aria-live="polite">Inventario sin consultar</span></div>
+      <div class="table-foot">
+        <span id="movements-objects-count" aria-live="polite">Inventario sin consultar</span>
+        <div class="pagination">
+          <button class="btn btn-secondary btn-sm" id="movements-prev" type="button" disabled>Anterior</button>
+          <button class="btn btn-secondary btn-sm" id="movements-next" type="button" disabled>Siguiente</button>
+        </div>
+      </div>
 
       <section id="movements-history-panel" class="card" hidden style="margin-top:18px">
         <div class="row-between card-heading">
