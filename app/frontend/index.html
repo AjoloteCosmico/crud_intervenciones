@@ -190,6 +190,7 @@ main{padding:26px 30px 60px;min-width:0}
 .side-band{display:block;width:40px}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 .page-head h2{font-size:1.9rem}
+.page-head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .crumbs{color:var(--muted);font-size:.85rem}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(24,28,71,.06)}
 .card h3{font-size:1.2rem;margin-bottom:12px}
@@ -368,7 +369,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
   <div class="layout">
     <nav class="sidebar" aria-label="Menú principal">
       <h3>Principal</h3><button class="nav-item" type="button" data-view="dashboard" aria-current="page"><i class="fa-solid fa-house"></i> Inicio</button>
-      <h3>Colecciones</h3><button class="nav-item" type="button" data-view="catalog"><i class="fa-solid fa-landmark"></i> Objetos</button><button class="nav-item" type="button" data-object-create hidden><i class="fa-solid fa-plus"></i> Nuevo objeto</button>
+      <h3>Colecciones</h3><button class="nav-item" type="button" data-view="catalog"><i class="fa-solid fa-landmark"></i> Objetos</button>
       <h3>Catálogos</h3><button class="nav-item" type="button" data-coming="Tipos"><i class="fa-solid fa-tag"></i> Tipos</button><button class="nav-item" type="button" data-coming="Ubicaciones"><i class="fa-solid fa-location-dot"></i> Ubicaciones</button><button class="nav-item" type="button" data-coming="Adquisiciones"><i class="fa-solid fa-handshake"></i> Adquisiciones</button><button class="nav-item" type="button" data-coming="Movimientos"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</button>
       <div class="sidebar-bottom"><span class="hint">Sesión protegida</span><span class="role-chip" id="current-role"></span></div>
     </nav>
@@ -409,10 +410,14 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
           <h2 id="catalog-title">Colecciones</h2>
           <p class="hint" style="margin:5px 0 0">Consulta el inventario registrado en el sistema.</p>
         </div>
-        <button class="btn btn-primary" id="catalog-create" type="button" hidden><i class="fa-solid fa-plus" aria-hidden="true"></i> Nuevo objeto</button>
-        <button class="btn btn-secondary" id="catalog-reload" type="button">
-          <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar
-        </button>
+        <div class="page-head-actions">
+          <button class="btn btn-secondary" id="catalog-reload" type="button">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar
+          </button>
+          <button class="btn btn-primary" id="catalog-create" data-object-create type="button" hidden>
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Nuevo objeto
+          </button>
+        </div>
       </div>
 
       <div class="toolbar" role="search" aria-label="Filtros del catálogo">
