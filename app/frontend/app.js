@@ -1,6 +1,7 @@
 'use strict';
 import { initDashboard, setDashboardUser } from './dashboard.js';
-import { showCatalog } from './catalog.js';
+import { showCatalog, setCatalogRole } from './catalog.js';
+import { initObjectEditor } from './object-editor.js';
 const $ = (selector) => document.querySelector(selector);
 const loginSection = $('#s-login');
 const appSection = $('#s-app');
@@ -53,6 +54,7 @@ document.addEventListener('click', event => {
   navigate(button.dataset.view);
 });
 
+document.addEventListener('objects:changed', () => showCatalog());
 document.addEventListener('auth:expired', () => {
   showLogin('Tu sesión expiró. Inicia sesión nuevamente.');
 });
@@ -63,6 +65,8 @@ function showApp(user) {
   $('#current-user').textContent = user.nombre + ' · ' + user.email;
   $('#current-role').textContent = user.nombre_rol;
   setDashboardUser(user);
+  setCatalogRole(user.rol);
+  initObjectEditor(user.rol);
   initDashboard(logout);
   navigate('dashboard');
 }
