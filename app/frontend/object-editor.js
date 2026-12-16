@@ -55,7 +55,7 @@ function ensureDialog() {
         <div class="field c8"><label for="obj-nombre">Nombre <span class="req">*</span></label><input class="input" id="obj-nombre" name="nombre" maxlength="150" required></div>
         <div class="field c4"><label for="obj-id_tipo">Tipo </label><select class="input" id="obj-id_tipo" name="id_tipo"><option value="">Seleccionar…</option></select></div>
         <div class="field c6"><label for="obj-id_adquisicion">Adquisición </label><select class="input" id="obj-id_adquisicion" name="id_adquisicion"><option value="">Seleccionar…</option></select></div>
-        <div class="field c6"><label for="obj-id_ubicacion">Ubicación actual</label><select class="input" id="obj-id_ubicacion" name="id_ubicacion"><option value="">Sin asignar</option></select></div>
+        <div class="field c6"><label for="obj-id_ubicacion">Ubicación actual</label><small class="hint">Para cambiarla, registra un movimiento en Trayectorias y movimientos.</small><select class="input" id="obj-id_ubicacion" name="id_ubicacion"><option value="">Sin asignar</option></select></div>
       </div></fieldset>
       <fieldset><legend>Autoría, tema y procedencia</legend><div class="grid12">
         ${TEXT_FIELDS.slice(0,3).map(fieldMarkup).join("")}
@@ -124,6 +124,7 @@ async function openEditor(id = null) {
   const form = $("#objectEditorForm", dialog);
   dialog.dataset.objectId = id === null ? "" : String(id);
   form.reset();
+  $("#obj-id_ubicacion", dialog).disabled = id !== null;
   $("#objectEditorError", dialog).textContent = "";
   $("#objectEditorTitle", dialog).textContent = id ? "Editar objeto #" + id : "Registrar objeto";
   $("#objectEditorSave", dialog).disabled = true;
