@@ -370,7 +370,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
     <nav class="sidebar" aria-label="Menú principal">
       <h3>Principal</h3><button class="nav-item" type="button" data-view="dashboard" aria-current="page"><i class="fa-solid fa-house"></i> Inicio</button>
       <h3>Colecciones</h3><button class="nav-item" type="button" data-view="catalog"><i class="fa-solid fa-landmark"></i> Objetos</button>
-      <h3>Catálogos</h3><button class="nav-item" type="button" data-view="types"><i class="fa-solid fa-tag"></i> Tipos</button><button class="nav-item" type="button" data-view="locations"><i class="fa-solid fa-location-dot"></i> Ubicaciones</button><button class="nav-item" type="button" data-view="acquisitions"><i class="fa-solid fa-handshake"></i> Adquisiciones</button><button class="nav-item" type="button" data-coming="Movimientos"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</button>
+      <h3>Catálogos</h3><button class="nav-item" type="button" data-view="types"><i class="fa-solid fa-tag"></i> Tipos</button><button class="nav-item" type="button" data-view="locations"><i class="fa-solid fa-location-dot"></i> Ubicaciones</button><button class="nav-item" type="button" data-view="acquisitions"><i class="fa-solid fa-handshake"></i> Adquisiciones</button><button class="nav-item" type="button" data-view="movements"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</button>
       <div class="sidebar-bottom"><span class="hint">Sesión protegida</span><span class="role-chip" id="current-role"></span></div>
     </nav>
     <main><section id="v-dashboard">
@@ -538,6 +538,50 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
         </table>
       </div>
       <div class="table-foot"><span id="acquisitions-count" aria-live="polite">Catálogo sin consultar</span></div>
+    </section>
+
+    <section id="v-movements" class="hidden" aria-labelledby="movements-title">
+      <div class="page-head">
+        <div>
+          <div class="crumbs">Sistema de colecciones / Trazabilidad</div>
+          <h2 id="movements-title">Trayectorias y movimientos</h2>
+          <p class="hint" style="margin:5px 0 0">Consulta el historial de ubicaciones y registra traslados de objetos.</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-secondary" id="movements-reload" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar</button>
+          <button class="btn btn-primary" id="movements-create" type="button" hidden><i class="fa-solid fa-plus" aria-hidden="true"></i> Registrar movimiento</button>
+        </div>
+      </div>
+      <div class="toolbar" role="search" aria-label="Buscar objetos para consultar sus trayectorias">
+        <input class="input grow" id="movements-search" type="search" placeholder="Buscar objeto por nombre, autor o identificador…" aria-label="Buscar objetos" autocomplete="off">
+      </div>
+      <div class="table-wrap">
+        <table aria-describedby="movements-objects-count">
+          <thead><tr>
+            <th class="tr">ID</th><th class="tl">Objeto</th><th class="tl">Tipo</th>
+            <th class="tl">Ubicación actual</th><th class="tc">Acciones</th>
+          </tr></thead>
+          <tbody id="movements-objects-tbody"><tr><td colspan="5" class="tc">Consultando inventario…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-foot"><span id="movements-objects-count" aria-live="polite">Inventario sin consultar</span></div>
+
+      <section id="movements-history-panel" class="card" hidden style="margin-top:18px">
+        <div class="row-between card-heading">
+          <div><h3 id="movements-selected-title">Historial del objeto</h3><p class="hint" id="movements-selected-location"></p></div>
+          <button class="btn btn-secondary btn-sm" id="movements-history-reload" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar historial</button>
+        </div>
+        <div class="table-wrap">
+          <table aria-describedby="movements-history-count">
+            <thead><tr>
+              <th class="tl">Fecha</th><th class="tl">Origen</th><th class="tl">Destino</th>
+              <th class="tl">Responsable</th><th class="tl">Motivo</th><th class="tl">Observaciones</th>
+            </tr></thead>
+            <tbody id="movements-history-tbody"><tr><td colspan="6" class="tc">Selecciona un objeto para consultar su historial.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-foot"><span id="movements-history-count" aria-live="polite">Historial sin consultar</span></div>
+      </section>
     </section>
     </main>
     <div class="band-v side-band" aria-hidden="true"></div>
