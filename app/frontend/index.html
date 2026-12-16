@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Acceso · Sistema de colecciones</title>
+<title>Inicio · Sistema de colecciones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Slabo+27px&family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -318,156 +318,92 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 #s-app .welcome-card p{color:var(--muted)}
 .auth-user{display:inline-flex;align-items:center;gap:8px;margin:14px 0;padding:8px 12px;border-radius:8px;background:var(--surface-2)}
 @media(max-width:980px){#s-login .band-v{display:none}}
+
+/* Dashboard inicial: conserva la identidad visual del wireframe */
+.sidebar-bottom{margin-top:auto;padding:18px 12px 8px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--border)}
+.role-chip{display:inline-flex;align-self:flex-start;padding:4px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:.78rem}
+.welcome{font-size:clamp(2.6rem,5vw,4.2rem);margin:8px 0 0}.welcome-dot{color:var(--accent)}.welcome-sub{font-size:1rem;margin:4px 0 0}
+.demo-label{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font-size:.82rem}
+.demo-notice{display:flex;align-items:flex-start;gap:10px;padding:12px 15px;margin:0 0 18px;border:1px solid var(--border);border-left:4px solid var(--focus);border-radius:8px;background:var(--surface);color:var(--muted);font-size:.88rem}
+.demo-notice i{margin-top:2px;color:var(--focus)}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi{position:relative;min-width:0;padding:18px}.kpi b{font-size:2.15rem;margin:7px 0 0}.kpi span,.kpi small{display:block}.kpi small{margin-top:4px;color:var(--muted);font-size:.76rem}
+.kpi-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--surface-2)}.kpi-icon i{color:var(--accent)!important}
+.card-heading{align-items:flex-start;margin-bottom:14px}.card-heading h3{margin:0 0 3px}.card-heading .hint{margin:0}
+.mini-tag{padding:3px 8px;border-radius:5px;background:var(--surface-2);color:var(--muted);font-size:.68rem;letter-spacing:.08em;font-weight:500}
+.dash-grid{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr)}.chart-card,.activity-card{min-width:0}.chart-area{min-height:245px}.chart-area svg{display:block;width:100%;height:auto;max-height:290px}
+.activity-list{display:flex;flex-direction:column}.activity-item{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);min-width:0}.activity-item:last-child{border-bottom:0}
+.activity-mark{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--surface-2)}.activity-mark i{color:var(--accent)!important;font-size:.9rem}
+.activity-item div{display:flex;flex-direction:column;min-width:0;flex:1}.activity-item strong{font-size:.86rem;font-weight:500}.activity-item small,.activity-item time{font-size:.75rem;color:var(--muted)}.activity-item small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.activity-foot{margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--border);font-size:.75rem;color:var(--muted)}.activity-foot i{margin-right:4px}.section-icon{color:var(--muted)!important}
+.shortcuts-card{margin-top:18px}.shortcut-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shortcut{display:flex;align-items:center;gap:11px;text-align:left;min-width:0;padding:13px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
+.shortcut:hover{border-color:var(--accent);background:var(--row-hover)}.shortcut-icon{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--surface-2)}.shortcut-icon i{color:var(--accent)!important}
+.shortcut>span:nth-child(2){display:flex;flex-direction:column;min-width:0;flex:1}.shortcut strong{font-size:.84rem;font-weight:500}.shortcut small{font-size:.74rem;color:var(--muted);line-height:1.35;margin-top:3px}
+.shortcut .arrow{font-size:.72rem;color:var(--muted)!important}.dashboard-foot{text-align:right;color:var(--muted);font-size:.75rem;margin:16px 2px}
+#s-app .layout{min-height:calc(100vh - 92px)}#s-app main{padding-top:26px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-grid{grid-template-columns:1fr}}
+@media(max-width:980px){#s-app .layout{grid-template-columns:1fr}#s-app .sidebar{flex-direction:row;flex-wrap:wrap;overflow:visible;border-right:0;border-bottom:1px solid var(--border)}#s-app .sidebar h3{display:none}#s-app .sidebar-bottom{display:none}#s-app .sidebar .nav-item{width:auto;flex:1 0 auto;justify-content:center}#s-app main{padding:18px 14px 40px}.shortcut-grid{grid-template-columns:1fr}.topbar{padding-right:16px}}
+@media(max-width:600px){#themeBtn{top:auto;bottom:14px;right:14px}.topbar{gap:9px;padding:9px 12px}.topbar .title{font-size:1rem}.topbar .user{display:none}.topbar .btn{padding:0 8px;font-size:.78rem}#s-app .sidebar{gap:4px}#s-app .sidebar .nav-item{font-size:.8rem;padding:8px 9px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{padding:13px}.kpi b{font-size:1.8rem}.kpi span{font-size:.78rem}.page-head{align-items:flex-start}.welcome{font-size:2.7rem}.demo-label{font-size:.74rem}.card{padding:15px}.chart-area{min-height:190px}}
+
 </style>
 </head>
 <body>
-<button id="themeBtn" type="button" aria-label="Cambiar entre modo claro y oscuro">
-  <i class="fa-solid fa-moon" id="themeIcon" aria-hidden="true"></i>
-  <span id="themeLabel">Modo oscuro</span>
-</button>
+<button id="themeBtn" type="button" aria-label="Cambiar entre modo claro y oscuro"><i class="fa-solid fa-moon" id="themeIcon" aria-hidden="true"></i><span id="themeLabel">Modo oscuro</span></button>
 <section id="s-login">
-  <div class="bg-wrap" aria-hidden="true"><div class="bg-img"></div><div class="bg-tint"></div></div>
-  <div class="band-v" aria-hidden="true"></div>
-  <div class="login-stage">
-    <div class="login-card">
-      <div class="band-h" aria-hidden="true"></div>
-      <div class="login-body">
-        <div class="brand"><div class="brand-mark">M</div><h1>Iniciar sesión</h1></div>
-        <p class="sub">Sistema de colecciones del museo</p>
-        <form id="loginForm" novalidate>
-          <div class="field">
-            <label for="lg-email">Correo electrónico</label>
-            <input class="input" id="lg-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="254" required autofocus>
-            <span class="err" id="lg-email-err"></span>
-          </div>
-          <div class="field">
-            <label for="lg-pass">Contraseña</label>
-            <div class="pw">
-              <input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" maxlength="1024" required>
-              <button type="button" class="icon-btn" id="eye" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-            </div>
-            <span class="err" id="lg-pass-err"></span>
-          </div>
-          <button class="btn btn-primary btn-block" id="auth-submit" type="submit">Entrar</button>
-          <p id="auth-status" role="alert" aria-live="polite"></p>
-        </form>
-        <p class="auth-note">El acceso es administrado por la institución. No existe registro público ni recuperación automática de contraseña.</p>
-      </div>
-    </div>
-  </div>
-  <div class="band-v" aria-hidden="true"></div>
+  <div class="bg-wrap" aria-hidden="true"><div class="bg-img"></div><div class="bg-tint"></div></div><div class="band-v" aria-hidden="true"></div>
+  <div class="login-stage"><div class="login-card"><div class="band-h" aria-hidden="true"></div><div class="login-body">
+    <div class="brand"><div class="brand-mark">M</div><h1>Iniciar sesión</h1></div><p class="sub">Sistema de colecciones del museo</p>
+    <form id="loginForm" novalidate>
+      <div class="field"><label for="lg-email">Correo electrónico</label><input class="input" id="lg-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="254" required autofocus><span class="err" id="lg-email-err"></span></div>
+      <div class="field"><label for="lg-pass">Contraseña</label><div class="pw"><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" maxlength="1024" required><button type="button" class="icon-btn" id="eye" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div><span class="err" id="lg-pass-err"></span></div>
+      <button class="btn btn-primary btn-block" id="auth-submit" type="submit">Entrar</button><p id="auth-status" role="alert" aria-live="polite"></p>
+    </form>
+    <p class="auth-note">El acceso es administrado por la institución. No existe registro público ni recuperación automática de contraseña.</p>
+  </div></div></div><div class="band-v" aria-hidden="true"></div>
 </section>
 <section id="s-app" aria-live="polite">
-  <header class="topbar">
-    <div class="brand-mark">M</div>
-    <div class="title">Sistema de colecciones</div>
-    <div class="spacer"></div>
-    <span class="user" id="current-user"></span>
-    <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Cerrar sesión</button>
-  </header>
-  <div class="band-h"></div>
-  <main class="welcome-card card">
-    <div class="crumbs">Acceso seguro / Inicio</div>
-    <h1>Sesión iniciada</h1>
-    <p>La autenticación está activa. Los módulos de colecciones, catálogos y reportes se incorporarán después de completar las reglas de autorización.</p>
-    <div class="auth-user" id="current-role"></div>
-    <p class="hint">Esta es la base protegida de la aplicación. Ningún módulo de negocio se carga sin una sesión válida.</p>
-  </main>
+  <header class="topbar"><div class="brand-mark">M</div><div class="title">Sistema de colecciones</div><div class="spacer"></div><span class="user" id="current-user"></span><button class="btn btn-ghost btn-sm" id="logoutBtn" type="button"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Cerrar sesión</button></header>
+  <div class="band-h" aria-hidden="true"></div>
+  <div class="layout">
+    <nav class="sidebar" aria-label="Menú principal">
+      <h3>Principal</h3><button class="nav-item" type="button" data-view="dashboard" aria-current="page"><i class="fa-solid fa-house"></i> Inicio</button>
+      <h3>Colecciones</h3><button class="nav-item" type="button" data-coming="Colecciones"><i class="fa-solid fa-landmark"></i> Objetos</button><button class="nav-item" type="button" data-coming="Nuevo objeto"><i class="fa-solid fa-plus"></i> Nuevo objeto</button>
+      <h3>Catálogos</h3><button class="nav-item" type="button" data-coming="Tipos"><i class="fa-solid fa-tag"></i> Tipos</button><button class="nav-item" type="button" data-coming="Ubicaciones"><i class="fa-solid fa-location-dot"></i> Ubicaciones</button><button class="nav-item" type="button" data-coming="Adquisiciones"><i class="fa-solid fa-handshake"></i> Adquisiciones</button><button class="nav-item" type="button" data-coming="Movimientos"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</button>
+      <div class="sidebar-bottom"><span class="hint">Sesión protegida</span><span class="role-chip" id="current-role"></span></div>
+    </nav>
+    <main><section id="v-dashboard">
+      <div class="page-head"><div><div class="crumbs">Sistema de colecciones / Inicio</div><h1 class="welcome">Bienvenido<span class="welcome-dot">.</span></h1><p class="welcome-sub">Resumen general del acervo · <span id="today"></span></p></div><span class="demo-label"><i class="fa-solid fa-flask"></i> Datos de demostración</span></div>
+      <div class="demo-notice" role="note"><i class="fa-solid fa-circle-info"></i><span>Esta vista utiliza cifras y movimientos ilustrativos. Todavía no representan información de la base de datos.</span></div>
+      <div class="kpis">
+        <article class="card kpi"><div class="kpi-icon"><i class="fa-solid fa-landmark"></i></div><b>1,284</b><span>Objetos registrados</span><small>Ejemplo de inventario</small></article>
+        <article class="card kpi"><div class="kpi-icon"><i class="fa-solid fa-tags"></i></div><b>12</b><span>Tipos de objeto</span><small>Ejemplo de catálogo</small></article>
+        <article class="card kpi"><div class="kpi-icon"><i class="fa-solid fa-location-dot"></i></div><b>18</b><span>Ubicaciones</span><small>Ejemplo de catálogo</small></article>
+        <article class="card kpi"><div class="kpi-icon"><i class="fa-solid fa-arrows-rotate"></i></div><b>36</b><span>Movimientos recientes</span><small>Ejemplo de actividad</small></article>
+      </div>
+      <div class="dash-grid">
+        <section class="card chart-card"><div class="row-between card-heading"><div><h3>Distribución del acervo</h3><p class="hint">Objetos agrupados por tipo · datos ilustrativos</p></div><span class="mini-tag">DEMO</span></div><div id="chart" class="chart-area" role="img" aria-label="Gráfica ilustrativa de objetos por tipo"></div></section>
+        <section class="card activity-card"><div class="row-between card-heading"><div><h3>Actividad reciente</h3><p class="hint">Movimientos de ejemplo</p></div><i class="fa-regular fa-clock section-icon"></i></div>
+          <div class="activity-list">
+            <div class="activity-item"><span class="activity-mark"><i class="fa-solid fa-arrow-right-arrow-left"></i></span><div><strong>Traslado a Sala 2</strong><small>Máscara ceremonial · OBJ-0084</small></div><time>Hoy</time></div>
+            <div class="activity-item"><span class="activity-mark"><i class="fa-solid fa-box"></i></span><div><strong>Ingreso a resguardo</strong><small>Vasija policroma · OBJ-0312</small></div><time>Ayer</time></div>
+            <div class="activity-item"><span class="activity-mark"><i class="fa-solid fa-building-columns"></i></span><div><strong>Préstamo externo</strong><small>Retrato al óleo · OBJ-0198</small></div><time>12 dic.</time></div>
+            <div class="activity-item"><span class="activity-mark"><i class="fa-solid fa-rotate-left"></i></span><div><strong>Devolución registrada</strong><small>Textil bordado · OBJ-0441</small></div><time>10 dic.</time></div>
+          </div><p class="activity-foot"><i class="fa-solid fa-circle-info"></i> Historial de ejemplo, no conectado a la API.</p>
+        </section>
+      </div>
+      <section class="card shortcuts-card"><div class="row-between card-heading"><div><h3>Accesos rápidos</h3><p class="hint">Atajos para las tareas principales del sistema</p></div></div>
+        <div class="shortcut-grid">
+          <button class="shortcut" type="button" data-coming="Colecciones"><span class="shortcut-icon"><i class="fa-solid fa-magnifying-glass"></i></span><span><strong>Consultar objetos</strong><small>Buscar y revisar el inventario</small></span><i class="fa-solid fa-chevron-right arrow"></i></button>
+          <button class="shortcut" type="button" data-coming="Nuevo objeto"><span class="shortcut-icon"><i class="fa-solid fa-plus"></i></span><span><strong>Registrar objeto</strong><small>Incorporar una pieza al acervo</small></span><i class="fa-solid fa-chevron-right arrow"></i></button>
+          <button class="shortcut" type="button" data-coming="Movimientos"><span class="shortcut-icon"><i class="fa-solid fa-arrows-rotate"></i></span><span><strong>Registrar movimiento</strong><small>Actualizar la ubicación de una pieza</small></span><i class="fa-solid fa-chevron-right arrow"></i></button>
+        </div>
+      </section>
+      <p class="dashboard-foot">Sistema de colecciones · Panel inicial</p>
+    </section></main>
+    <div class="band-v side-band" aria-hidden="true"></div>
+  </div>
 </section>
-<script>
-'use strict';
-const $=selector=>document.querySelector(selector);
-const loginSection=$('#s-login');
-const appSection=$('#s-app');
-const statusNode=$('#auth-status');
-const submitButton=$('#auth-submit');
-
-function csrfToken(){
-  const match=document.cookie.split('; ').find(row=>row.startsWith('intervenciones_csrf='));
-  return match?decodeURIComponent(match.split('=').slice(1).join('=')):'';
-}
-async function requestJSON(url,options={}){
-  const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
-  if(response.status===204)return {ok:true,data:null};
-  let payload={};
-  try{payload=await response.json()}catch(_){}
-  if(!response.ok){
-    const error=new Error(payload?.error?.message||'No fue posible completar la solicitud');
-    error.status=response.status;
-    throw error;
-  }
-  return payload;
-}
-function showLogin(message=''){
-  appSection.style.display='none';
-  loginSection.style.display='flex';
-  statusNode.textContent=message;
-  $('#lg-pass').value='';
-}
-function showApp(user){
-  loginSection.style.display='none';
-  appSection.style.display='flex';
-  $('#current-user').textContent=user.nombre+' · '+user.email;
-  $('#current-role').textContent='Rol: '+user.nombre_rol;
-}
-async function checkSession(){
-  try{
-    const payload=await requestJSON('/api/v1/auth/me');
-    showApp(payload.data);
-  }catch(error){
-    showLogin(error.status===401?'Inicia sesión para continuar.':'No fue posible validar la sesión.');
-  }
-}
-$('#loginForm').addEventListener('submit',async event=>{
-  event.preventDefault();
-  statusNode.textContent='';
-  const email=$('#lg-email').value.trim();
-  const password=$('#lg-pass').value;
-  if(!email||!password){statusNode.textContent='Escribe tu correo y contraseña.';return;}
-  submitButton.disabled=true;
-  submitButton.textContent='Verificando…';
-  try{
-    const payload=await requestJSON('/api/v1/auth/login',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({email,password})
-    });
-    showApp(payload.data);
-    $('#lg-pass').value='';
-  }catch(error){
-    statusNode.textContent=error.status===429?'Demasiados intentos. Espera antes de volver a intentar.':error.message;
-  }finally{
-    submitButton.disabled=false;
-    submitButton.textContent='Entrar';
-  }
-});
-$('#logoutBtn').addEventListener('click',async()=>{
-  const token=csrfToken();
-  try{
-    await requestJSON('/api/v1/auth/logout',{
-      method:'POST',
-      headers:{'X-CSRF-Token':token,'Accept':'application/json'}
-    });
-  }catch(error){
-    if(error.status!==401){alert('No fue posible cerrar la sesión en el servidor.');return;}
-  }
-  showLogin('Has cerrado sesión.');
-});
-$('#eye').addEventListener('click',()=>{
-  const input=$('#lg-pass');
-  const visible=input.type==='password';
-  input.type=visible?'text':'password';
-  $('#eye').setAttribute('aria-pressed',String(visible));
-  $('#eye').setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');
-  $('#eye i').className=visible?'fa-solid fa-eye-slash':'fa-solid fa-eye';
-});
-$('#themeBtn').addEventListener('click',()=>{
-  const dark=document.documentElement.dataset.theme!=='dark';
-  document.documentElement.dataset.theme=dark?'dark':'light';
-  $('#themeIcon').className=dark?'fa-solid fa-sun':'fa-solid fa-moon';
-  $('#themeLabel').textContent=dark?'Modo claro':'Modo oscuro';
-});
-checkSession();
-</script>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
 </body>
 </html>
