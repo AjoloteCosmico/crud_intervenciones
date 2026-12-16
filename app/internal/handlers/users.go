@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/AjoloteCosmico/crud_intervenciones/app/internal/auth"
 )
@@ -24,7 +25,7 @@ ORDER BY u.created_at DESC, u.id_usuario DESC`)
 			Active bool `json:"activo"`
 			Role string `json:"rol"`
 			RoleName string `json:"nombre_rol"`
-			CreatedAt string `json:"created_at"`
+			CreatedAt time.Time `json:"created_at"`
 		}
 		items := make([]user, 0)
 		for rows.Next() {
@@ -88,6 +89,10 @@ ORDER BY u.created_at DESC, u.id_usuario DESC`)
 		tx, err := db.BeginTx(r.Context(), nil)
 		if err != nil { writeError(w, http.StatusInternalServerError, "database_error", "No fue posible iniciar la actualización"); return }
 		defer tx.Rollback()
+		// Serialize administrator demotions/deactivations so concurrent requests cannot remove the final active admin.
+		if _, err := tx.ExecContext(r.Context(), "SELECT pg_advisory_xact_lock(741852963)"); err != nil {
+			writeError(w, http.StatusInternalServerError, "database_error", "No fue posible validar los permisos administrativos"); return
+		}
 		var currentRole string
 		var currentActive bool
 		if err := tx.QueryRowContext(r.Context(), "SELECT ro.clave, u.activo FROM usuario u JOIN rol ro ON ro.id_rol=u.id_rol WHERE u.id_usuario=$1 FOR UPDATE OF u", id).Scan(&currentRole, &currentActive); err == sql.ErrNoRows {
