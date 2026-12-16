@@ -49,10 +49,6 @@ function navigate(view) {
 }
 
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-object-create]')) {
-    import('./object-editor.js').then(module => module.createObject());
-    return;
-  }
   const button = event.target.closest('[data-view]');
   if (!button || !appSection.contains(button)) return;
   navigate(button.dataset.view);
