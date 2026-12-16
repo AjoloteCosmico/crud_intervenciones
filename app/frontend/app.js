@@ -5,6 +5,7 @@ import { initObjectEditor } from './object-editor.js';
 import { initTypes, setTypesRole, showTypes } from './types.js';
 import { initLocations, setLocationsRole, showLocations } from './locations.js';
 import { initAcquisitions, setAcquisitionsRole, showAcquisitions } from './acquisitions.js';
+import { initMovements, setMovementsRole, showMovements, selectMovementObject } from './movements.js';
 const $ = (selector) => document.querySelector(selector);
 const loginSection = $('#s-login');
 const appSection = $('#s-app');
@@ -40,13 +41,15 @@ function navigate(view) {
   const types = $('#v-types');
   const locations = $('#v-locations');
   const acquisitions = $('#v-acquisitions');
-  if (!dashboard || !catalog || !types || !locations || !acquisitions) return;
+  const movements = $('#v-movements');
+  if (!dashboard || !catalog || !types || !locations || !acquisitions || !movements) return;
 
   dashboard.classList.toggle('hidden', view !== 'dashboard');
   catalog.classList.toggle('hidden', view !== 'catalog');
   types.classList.toggle('hidden', view !== 'types');
   locations.classList.toggle('hidden', view !== 'locations');
   acquisitions.classList.toggle('hidden', view !== 'acquisitions');
+  movements.classList.toggle('hidden', view !== 'movements');
   document.querySelectorAll('[data-view]').forEach(button => {
     if (button.classList.contains('nav-item')) {
       if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
@@ -58,6 +61,7 @@ function navigate(view) {
   if (view === 'types') showTypes();
   if (view === 'locations') showLocations();
   if (view === 'acquisitions') showAcquisitions();
+  if (view === 'movements') showMovements();
 }
 
 document.addEventListener('click', event => {
@@ -67,6 +71,11 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('objects:changed', () => showCatalog());
+document.addEventListener('movement:navigate', async event => {
+  navigate('movements');
+  const id = event.detail?.objectId;
+  if (id) await selectMovementObject(id);
+});
 document.addEventListener('auth:expired', () => {
   showLogin('Tu sesión expiró. Inicia sesión nuevamente.');
 });
@@ -81,11 +90,13 @@ function showApp(user) {
   setTypesRole(user.rol);
   setLocationsRole(user.rol);
   setAcquisitionsRole(user.rol);
+  setMovementsRole(user.rol);
   document.querySelectorAll('[data-object-create]').forEach(button => { button.hidden = user.rol !== 'edicion' && user.rol !== 'administrador'; });
   initObjectEditor(user.rol);
   initTypes(user.rol);
   initLocations(user.rol);
   initAcquisitions(user.rol);
+  initMovements(user.rol);
   initDashboard(logout);
   navigate('dashboard');
 }
