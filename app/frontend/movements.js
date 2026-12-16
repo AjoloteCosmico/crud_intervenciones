@@ -8,6 +8,9 @@ let objects = [];
 let locations = [];
 let selectedObject = null;
 let searchSequence = 0;
+let currentPage = 0;
+let totalObjects = 0;
+const PAGE_SIZE = 25;
 
 const canEdit = () => activeRole === 'edicion' || activeRole === 'administrador';
 const todayLocal = () => {
@@ -81,7 +84,11 @@ function renderObjects() {
     colspan: 5,
     emptyMessage: 'No hay objetos que coincidan con la búsqueda.'
   });
-  $('#movements-objects-count').textContent = objects.length + ' objeto' + (objects.length === 1 ? '' : 's');
+  const from = totalObjects === 0 ? 0 : currentPage * PAGE_SIZE + 1;
+  const to = Math.min((currentPage + 1) * PAGE_SIZE, totalObjects);
+  $('#movements-objects-count').textContent = 'Mostrando ' + from + '–' + to + ' de ' + totalObjects + ' objetos';
+  $('#movements-prev').disabled = currentPage === 0;
+  $('#movements-next').disabled = (currentPage + 1) * PAGE_SIZE >= totalObjects;
 }
 
 async function loadObjects(query = '') {
@@ -89,15 +96,17 @@ async function loadObjects(query = '') {
   const body = $('#movements-objects-tbody');
   body.innerHTML = '<tr><td colspan="5" class="tc">Consultando objetos…</td></tr>';
   try {
-    const params = new URLSearchParams({ limit: '100', offset: '0' });
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(currentPage * PAGE_SIZE) });
     if (query) params.set('q', query);
     const payload = await catalogRequest('/api/v1/objetos?' + params.toString());
     if (sequence !== searchSequence) return;
     objects = Array.isArray(payload?.data) ? payload.data : [];
+    totalObjects = Number(payload.pagination?.total ?? objects.length);
     renderObjects();
   } catch (error) {
     if (sequence !== searchSequence) return;
     objects = [];
+    totalObjects = 0;
     body.replaceChildren();
     const row = document.createElement('tr');
     const cell = document.createElement('td');
@@ -107,6 +116,8 @@ async function loadObjects(query = '') {
     row.appendChild(cell);
     body.appendChild(row);
     $('#movements-objects-count').textContent = 'No se pudo consultar el inventario';
+    $('#movements-prev').disabled = true;
+    $('#movements-next').disabled = true;
   }
 }
 
@@ -153,6 +164,7 @@ async function selectObject(id, openForm = false) {
   const object = objects.find(item => String(item.id_objeto) === String(id));
   if (!object) {
     $('#movements-search').value = String(id);
+    currentPage = 0;
     await loadObjects(String(id));
   }
   selectedObject = objects.find(item => String(item.id_objeto) === String(id)) || null;
@@ -193,7 +205,20 @@ export function initMovements(role = activeRole) {
     }
   });
   $('#movements-search').addEventListener('input', () => {
+    currentPage = 0;
     loadObjects($('#movements-search').value.trim());
+  });
+  $('#movements-prev').addEventListener('click', () => {
+    if (currentPage > 0) {
+      currentPage -= 1;
+      loadObjects($('#movements-search').value.trim());
+    }
+  });
+  $('#movements-next').addEventListener('click', () => {
+    if ((currentPage + 1) * PAGE_SIZE < totalObjects) {
+      currentPage += 1;
+      loadObjects($('#movements-search').value.trim());
+    }
   });
   document.addEventListener('movement:open', async event => {
     const id = event.detail?.objectId;
