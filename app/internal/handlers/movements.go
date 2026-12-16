@@ -169,7 +169,7 @@ func createMovement(w http.ResponseWriter, r *http.Request, db *sql.DB, objectID
 	defer tx.Rollback()
 
 	var currentLocation sql.NullInt64
-	err = tx.QueryRowContext(r.Context(), "SELECT id_ubicacion FROM objeto WHERE id_objeto = $1 FOR UPDATE", objectID).Scan(&currentLocation)
+	err = tx.QueryRowContext(r.Context(), "SELECT id_ubicacion FROM objeto WHERE id_objeto = $1 AND deleted_at IS NULL FOR UPDATE", objectID).Scan(&currentLocation)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
 		return
@@ -214,7 +214,7 @@ RETURNING id_trayectoria`,
 		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible registrar el movimiento")
 		return
 	}
-	if _, err := tx.ExecContext(r.Context(), "UPDATE objeto SET id_ubicacion = $1 WHERE id_objeto = $2", input.DestinationLocationID, objectID); err != nil {
+	if _, err := tx.ExecContext(r.Context(), "UPDATE objeto SET id_ubicacion = $1, updated_at = NOW(), updated_by = $3 WHERE id_objeto = $2 AND deleted_at IS NULL", input.DestinationLocationID, objectID, userID); err != nil {
 		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible actualizar la ubicación actual")
 		return
 	}
