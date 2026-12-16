@@ -284,6 +284,26 @@ func createObject(w http.ResponseWriter, r *http.Request, db *sql.DB, userID int
 	if !decodeRequest(w, r, &input) || !validateObjectInput(w, input) {
 		return
 	}
+
+	// La ubicación cambia únicamente mediante un movimiento para que siempre
+	// exista un registro de trayectoria asociado al cambio.
+	var currentLocation sql.NullInt64
+	if err := db.QueryRowContext(r.Context(),
+		"SELECT id_ubicacion FROM objeto WHERE id_objeto = $1 AND deleted_at IS NULL", id,
+	).Scan(&currentLocation); errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
+		return
+	} else if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar la ubicación actual")
+		return
+	}
+	locationChanged := (input.UbicacionID == nil && currentLocation.Valid) ||
+		(input.UbicacionID != nil && (!currentLocation.Valid || *input.UbicacionID != currentLocation.Int64))
+	if locationChanged {
+		writeError(w, http.StatusConflict, "movement_required", "Para cambiar la ubicación registra un movimiento en el módulo Trayectorias y movimientos")
+		return
+	}
+
 	values := input.values()
 	columns := []string{"nombre", "tema", "primer_autor", "segundo_autor", "tercer_autor", "prima_principal", "prima_secundaria", "prima_terciaria", "tecnica_principal", "tecnica_secundaria", "tecnica_terciaria", "inscripcion", "epoca", "origen", "largo_alto", "ancho", "espesor", "diametro", "descripcion", "anotacion", "calidad_imagen", "ubicacion_imagen", "inventario_anterior", "folio_real_imagen", "id_tipo", "id_ubicacion", "id_adquisicion"}
 	columns = append(columns, "created_at", "updated_at", "created_by", "updated_by")
