@@ -1,5 +1,6 @@
 'use strict';
 import { initDashboard, setDashboardUser } from './dashboard.js';
+import { showCatalog } from './catalog.js';
 const $ = (selector) => document.querySelector(selector);
 const loginSection = $('#s-login');
 const appSection = $('#s-app');
@@ -29,6 +30,33 @@ function showLogin(message = '') {
   $('#lg-pass').value = '';
   setDashboardUser(null);
 }
+function navigate(view) {
+  const dashboard = $('#v-dashboard');
+  const catalog = $('#v-catalog');
+  if (!dashboard || !catalog) return;
+
+  dashboard.classList.toggle('hidden', view !== 'dashboard');
+  catalog.classList.toggle('hidden', view !== 'catalog');
+  document.querySelectorAll('[data-view]').forEach(button => {
+    if (button.classList.contains('nav-item')) {
+      if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+  });
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (view === 'catalog') showCatalog();
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-view]');
+  if (!button || !appSection.contains(button)) return;
+  navigate(button.dataset.view);
+});
+
+document.addEventListener('auth:expired', () => {
+  showLogin('Tu sesión expiró. Inicia sesión nuevamente.');
+});
+
 function showApp(user) {
   loginSection.style.display = 'none';
   appSection.style.display = 'flex';
@@ -36,6 +64,7 @@ function showApp(user) {
   $('#current-role').textContent = user.nombre_rol;
   setDashboardUser(user);
   initDashboard(logout);
+  navigate('dashboard');
 }
 async function checkSession() {
   try {
