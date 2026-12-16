@@ -67,22 +67,20 @@ export function renderCatalogTable({
     if (actions.length) {
       const cell = document.createElement('td');
       cell.className = 'tc';
-      if (canEdit) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'catalog-actions';
-        for (const action of actions) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = action.className || 'btn btn-secondary btn-sm';
-          button.dataset.catalogAction = action.key;
-          button.dataset.catalogId = String(item[action.idKey || 'id']);
-          button.textContent = action.label;
-          wrapper.appendChild(button);
-        }
-        cell.appendChild(wrapper);
-      } else {
-        cell.textContent = '—';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'catalog-actions';
+      for (const action of actions) {
+        if (action.requiresEdit && !canEdit) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = action.className || 'btn btn-secondary btn-sm';
+        button.dataset.catalogAction = action.key;
+        button.dataset.catalogId = String(item[action.idKey || 'id']);
+        button.textContent = action.label;
+        wrapper.appendChild(button);
       }
+      if (wrapper.childElementCount) cell.appendChild(wrapper);
+      else cell.textContent = '—';
       row.appendChild(cell);
     }
     tbody.appendChild(row);
