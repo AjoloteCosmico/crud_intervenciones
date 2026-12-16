@@ -70,6 +70,7 @@ function showApp(user) {
   $('#current-role').textContent = user.nombre_rol;
   setDashboardUser(user);
   setCatalogRole(user.rol);
+  document.querySelectorAll('[data-object-create]').forEach(button => { button.hidden = user.rol !== 'edicion' && user.rol !== 'administrador'; });
   initObjectEditor(user.rol);
   initDashboard(logout);
   navigate('dashboard');
