@@ -102,6 +102,12 @@ func RegisterObjectWrites(mux *http.ServeMux, db *sql.DB) {
 		}
 		updateObject(w, r, db)
 	})
+	mux.HandleFunc("DELETE /api/v1/objetos/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if !requireEditor(w, r) {
+			return
+		}
+		deleteObject(w, r, db)
+	})
 }
 
 func requireEditor(w http.ResponseWriter, r *http.Request) bool {
@@ -304,6 +310,59 @@ func updateObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id_objeto": id}})
+}
+
+func deleteObject(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		writeError(w, http.StatusBadRequest, "invalid_object_id", "El identificador del objeto no es válido")
+		return
+	}
+
+	// Serialize deletion with movement creation: movement handlers lock this
+	// same object row before inserting a trajectory record.
+	tx, err := db.BeginTx(r.Context(), &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible iniciar la baja del objeto")
+		return
+	}
+	defer tx.Rollback()
+
+	var objectID int64
+	err = tx.QueryRowContext(r.Context(),
+		"SELECT id_objeto FROM objeto WHERE id_objeto = $1 FOR UPDATE", id,
+	).Scan(&objectID)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "object_not_found", "El objeto no existe")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible consultar el objeto")
+		return
+	}
+
+	var hasHistory bool
+	if err := tx.QueryRowContext(r.Context(),
+		"SELECT EXISTS (SELECT 1 FROM trayectoria WHERE id_objeto = $1)", id,
+	).Scan(&hasHistory); err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible verificar el historial del objeto")
+		return
+	}
+	if hasHistory {
+		writeError(w, http.StatusConflict, "object_has_history",
+			"No se puede eliminar este objeto porque conserva registros de trayectoria")
+		return
+	}
+
+	if _, err := tx.ExecContext(r.Context(), "DELETE FROM objeto WHERE id_objeto = $1", id); err != nil {
+		writeError(w, http.StatusConflict, "object_referenced", "No se puede eliminar el objeto porque está relacionado con otros registros")
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, "database_error", "No fue posible confirmar la baja del objeto")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func listObjects(w http.ResponseWriter, r *http.Request, db *sql.DB) {
