@@ -150,14 +150,23 @@ func validateLocationInput(w http.ResponseWriter, input *locationInput) bool {
 	input.Charola = strings.TrimSpace(input.Charola)
 	input.Almacen = strings.TrimSpace(input.Almacen)
 	input.Caja = strings.TrimSpace(input.Caja)
-	values := []struct{name, value string; max int}{
-		{"sala", input.Sala, 100}, {"rack", input.Rack, 50},
-		{"contenedor", input.Contenedor, 50}, {"charola", input.Charola, 50},
-		{"almacen", input.Almacen, 100}, {"caja", input.Caja, 50},
+	values := []struct {
+		name  string
+		value string
+		max   int
+	}{
+		{"sala", input.Sala, 100},
+		{"rack", input.Rack, 50},
+		{"contenedor", input.Contenedor, 50},
+		{"charola", input.Charola, 50},
+		{"almacen", input.Almacen, 100},
+		{"caja", input.Caja, 50},
 	}
 	hasValue := false
 	for _, field := range values {
-		if field.value != "" { hasValue = true }
+		if field.value != "" {
+			hasValue = true
+		}
 		if len([]rune(field.value)) > field.max {
 			writeError(w, http.StatusBadRequest, "invalid_location_"+field.name, "El campo "+field.name+" supera la longitud permitida")
 			return false
@@ -172,7 +181,9 @@ func validateLocationInput(w http.ResponseWriter, input *locationInput) bool {
 
 func createLocation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var input locationInput
-	if !decodeRequest(w, r, &input) || !validateLocationInput(w, &input) { return }
+	if !decodeRequest(w, r, &input) || !validateLocationInput(w, &input) {
+		return
+	}
 	var id int64
 	err := db.QueryRowContext(r.Context(), `
 		INSERT INTO ubicacion (sala, rack, contenedor, charola, almacen, caja)
@@ -191,7 +202,9 @@ func createLocation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func updateLocation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	id, ok := parseLocationID(w, r)
-	if !ok { return }
+	if !ok {
+		return
+	}
 	var input locationInput
 	if !decodeRequest(w, r, &input) || !validateLocationInput(w, &input) { return }
 	result, err := db.ExecContext(r.Context(), `
