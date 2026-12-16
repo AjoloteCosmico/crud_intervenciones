@@ -367,7 +367,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
   <div class="layout">
     <nav class="sidebar" aria-label="Menú principal">
       <h3>Principal</h3><button class="nav-item" type="button" data-view="dashboard" aria-current="page"><i class="fa-solid fa-house"></i> Inicio</button>
-      <h3>Colecciones</h3><button class="nav-item" type="button" data-coming="Colecciones"><i class="fa-solid fa-landmark"></i> Objetos</button><button class="nav-item" type="button" data-coming="Nuevo objeto"><i class="fa-solid fa-plus"></i> Nuevo objeto</button>
+      <h3>Colecciones</h3><button class="nav-item" type="button" data-view="catalog"><i class="fa-solid fa-landmark"></i> Objetos</button><button class="nav-item" type="button" data-coming="Nuevo objeto"><i class="fa-solid fa-plus"></i> Nuevo objeto</button>
       <h3>Catálogos</h3><button class="nav-item" type="button" data-coming="Tipos"><i class="fa-solid fa-tag"></i> Tipos</button><button class="nav-item" type="button" data-coming="Ubicaciones"><i class="fa-solid fa-location-dot"></i> Ubicaciones</button><button class="nav-item" type="button" data-coming="Adquisiciones"><i class="fa-solid fa-handshake"></i> Adquisiciones</button><button class="nav-item" type="button" data-coming="Movimientos"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</button>
       <div class="sidebar-bottom"><span class="hint">Sesión protegida</span><span class="role-chip" id="current-role"></span></div>
     </nav>
@@ -393,13 +393,77 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
       </div>
       <section class="card shortcuts-card"><div class="row-between card-heading"><div><h3>Accesos rápidos</h3><p class="hint">Atajos para las tareas principales del sistema</p></div></div>
         <div class="shortcut-grid">
-          <button class="shortcut" type="button" data-coming="Colecciones"><span class="shortcut-icon"><i class="fa-solid fa-magnifying-glass"></i></span><span><strong>Consultar objetos</strong><small>Buscar y revisar el inventario</small></span><i class="fa-solid fa-chevron-right arrow"></i></button>
+          <button class="shortcut" type="button" data-view="catalog"><span class="shortcut-icon"><i class="fa-solid fa-magnifying-glass"></i></span><span><strong>Consultar objetos</strong><small>Buscar y revisar el inventario</small></span><i class="fa-solid fa-chevron-right arrow"></i></button>
           <button class="shortcut" type="button" data-coming="Nuevo objeto"><span class="shortcut-icon"><i class="fa-solid fa-plus"></i></span><span><strong>Registrar objeto</strong><small>Incorporar una pieza al acervo</small></span><i class="fa-solid fa-chevron-right arrow"></i></button>
           <button class="shortcut" type="button" data-coming="Movimientos"><span class="shortcut-icon"><i class="fa-solid fa-arrows-rotate"></i></span><span><strong>Registrar movimiento</strong><small>Actualizar la ubicación de una pieza</small></span><i class="fa-solid fa-chevron-right arrow"></i></button>
         </div>
       </section>
       <p class="dashboard-foot">Sistema de colecciones · Panel inicial</p>
-    </section></main>
+    </section>
+
+    <section id="v-catalog" class="hidden" aria-labelledby="catalog-title">
+      <div class="page-head">
+        <div>
+          <div class="crumbs">Sistema de colecciones / Colecciones</div>
+          <h2 id="catalog-title">Colecciones</h2>
+          <p class="hint" style="margin:5px 0 0">Consulta el inventario registrado en el sistema.</p>
+        </div>
+        <button class="btn btn-secondary" id="catalog-reload" type="button">
+          <i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar
+        </button>
+      </div>
+
+      <div class="toolbar" role="search" aria-label="Filtros del catálogo">
+        <input class="input" id="catalog-search" type="search"
+          placeholder="Buscar por nombre, autor, tema o época…"
+          aria-label="Buscar objetos" autocomplete="off">
+        <select class="sel-inline" id="catalog-type" aria-label="Filtrar por tipo">
+          <option value="">Todos los tipos</option>
+        </select>
+        <select class="sel-inline" id="catalog-quality" aria-label="Filtrar por calidad de imagen">
+          <option value="">Cualquier calidad de imagen</option>
+          <option value="Alta">Alta</option>
+          <option value="Media">Media</option>
+          <option value="Baja">Baja</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-describedby="catalog-count">
+          <thead>
+            <tr>
+              <th class="tr">ID</th>
+              <th class="tl">Nombre</th>
+              <th class="tl">Tipo</th>
+              <th class="tl">Autor</th>
+              <th class="tl">Época</th>
+              <th class="tl">Ubicación</th>
+              <th class="tr">Alto (cm)</th>
+              <th class="tr">Ancho (cm)</th>
+              <th class="tc">Calidad img.</th>
+              <th class="tc">Últ. movimiento</th>
+              <th class="tc"><span class="sr">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="catalog-tbody">
+            <tr><td colspan="11" class="tc" style="height:90px;color:var(--muted)">Abre Objetos para consultar el catálogo.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-foot">
+        <div class="legend">
+          <span><i style="background:var(--danger-bg);border:1px solid var(--danger)"></i>Imagen de baja calidad</span>
+          <span><i style="background:var(--warn-bg);border:1px solid var(--warn)"></i>Sin ubicación / calidad media</span>
+        </div>
+        <span id="catalog-count" aria-live="polite">Catálogo sin consultar</span>
+        <div class="pagination">
+          <button class="btn btn-secondary btn-sm" id="catalog-prev" type="button" disabled>Anterior</button>
+          <button class="btn btn-secondary btn-sm" id="catalog-next" type="button" disabled>Siguiente</button>
+        </div>
+      </div>
+    </section>
+    </main>
     <div class="band-v side-band" aria-hidden="true"></div>
   </div>
 </section>
