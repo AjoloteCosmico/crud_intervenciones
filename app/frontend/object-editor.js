@@ -143,6 +143,7 @@ async function openEditor(id = null) {
   }
   ensureDialog();
   const form = $("#objectEditorForm", dialog);
+  dialog.dataset.objectId = id === null ? "" : String(id);
   form.reset();
   $("#objectEditorError", dialog).textContent = "";
   $("#objectEditorTitle", dialog).textContent = id ? "Editar objeto #" + id : "Registrar objeto";
