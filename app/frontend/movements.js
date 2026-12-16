@@ -43,8 +43,9 @@ const movementForm = createCatalogForm({
       })
     });
     notify('Movimiento registrado y ubicación actualizada.');
-    await loadHistory();
     await loadObjects($('#movements-search').value.trim());
+    selectedObject = objects.find(item => String(item.id_objeto) === String(selectedObject.id_objeto)) || selectedObject;
+    await loadHistory();
     document.dispatchEvent(new CustomEvent('objects:changed'));
   }
 });
@@ -176,16 +177,25 @@ export function initMovements(role = activeRole) {
   if (initialized) return;
   initialized = true;
   $('#movements-reload').addEventListener('click', () => loadObjects($('#movements-search').value.trim()));
-  $('#movements-create').addEventListener('click', () => {
+  $('#movements-create').addEventListener('click', async () => {
     if (!canEdit()) return;
     if (!selectedObject) {
       notify('Selecciona un objeto para registrar su movimiento.');
       return;
     }
-    movementForm.open();
+    try {
+      await loadLocations();
+      movementForm.open();
+    } catch (error) {
+      notify(error.message);
+    }
   });
   $('#movements-search').addEventListener('input', () => {
     loadObjects($('#movements-search').value.trim());
+  });
+  document.addEventListener('movement:open', async event => {
+    const id = event.detail?.objectId;
+    if (id) await selectMovementObject(id);
   });
   $('#movements-objects-tbody').addEventListener('click', async event => {
     const button = event.target.closest('[data-catalog-action]');
