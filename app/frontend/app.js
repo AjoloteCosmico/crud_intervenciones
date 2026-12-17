@@ -7,6 +7,36 @@ const appSection = $('#s-app');
 const statusNode = $('#auth-status');
 const submitButton = $('#auth-submit');
 
+// Tema visual: una sola fuente de verdad en <html data-theme="...">.
+const THEME_KEY = 'crud-intervenciones-theme';
+const themeButton = $('#themeBtn');
+function applyTheme(theme, persist = false) {
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = normalized;
+  document.documentElement.style.colorScheme = normalized;
+  if (themeButton) {
+    const dark = normalized === 'dark';
+    $('#themeIcon').className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    $('#themeLabel').textContent = dark ? 'Modo claro' : 'Modo oscuro';
+    themeButton.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    themeButton.setAttribute('aria-pressed', String(dark));
+    themeButton.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  }
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, normalized); } catch (_) { /* almacenamiento no disponible */ }
+  }
+}
+function initializeTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (_) { /* almacenamiento no disponible */ }
+  applyTheme(saved === 'dark' ? 'dark' : 'light');
+}
+themeButton?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next, true);
+});
+initializeTheme();
+
 function csrfToken() {
   const match = document.cookie.split('; ').find(row => row.startsWith('intervenciones_csrf='));
   return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : '';
