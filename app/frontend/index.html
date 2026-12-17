@@ -34,7 +34,8 @@
    TOKENS · PALETA  (modo claro por defecto, modo oscuro con [data-theme="dark"])
    ========================================================= */
 :root{
-  --primary:#181C47;            /* Azul institucional */
+  --primary:#181C47;            /* Azul institucional: barra y elementos de marca */
+   --login-bg:#e8eaf3;
   --bg:#f1f2f7;
   --surface:#ffffff;
   --surface-2:#f6f7fb;
@@ -144,7 +145,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* =========================================================
    LOGIN
    ========================================================= */
-#s-login{min-height:100vh;display:flex;position:relative;overflow:hidden;background:var(--primary)}
+#s-login{min-height:100vh;display:flex;position:relative;overflow:hidden;background:var(--login-bg)}
 .bg-wrap{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:linear-gradient(135deg,#9aa0b8,#d9dce8)}
 .bg-img{position:absolute;inset:0;background-size:cover;background-position:center;
   background-image:linear-gradient(135deg,#777b94 0%,#cfd2e0 100%);
@@ -655,6 +656,47 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
   <p id="user-edit-error" class="err" role="alert"></p><div class="actionbar"><div class="right"><button class="btn btn-secondary" id="user-edit-cancel" type="button">Cancelar</button><button class="btn btn-primary" id="user-edit-save" type="button">Guardar cambios</button></div></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* Control de tema independiente del módulo principal para que funcione también en login. */
+(() => {
+  const key = 'crud-intervenciones-theme';
+  const buttonsSelector = '#themeBtn, #loginThemeBtn';
+  const root = document.documentElement;
+
+  function applyTheme(theme, save = false) {
+    const selected = theme === 'dark' ? 'dark' : 'light';
+    const isDark = selected === 'dark';
+    root.dataset.theme = selected;
+    root.style.colorScheme = selected;
+
+    document.querySelectorAll(buttonsSelector).forEach(button => {
+      const icon = button.querySelector('i');
+      const label = button.querySelector('span');
+      if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      if (label) label.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
+      button.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      button.setAttribute('aria-pressed', String(isDark));
+      button.title = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    });
+
+    if (save) {
+      try { localStorage.setItem(key, selected); } catch (_) {}
+    }
+  }
+
+  let saved = 'light';
+  try { saved = localStorage.getItem(key) || 'light'; } catch (_) {}
+  applyTheme(saved);
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest(buttonsSelector);
+    if (!button) return;
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+  });
+})();
+</script>
+
 <script type="module" src="/app.js"></script>
 </body>
 </html>
