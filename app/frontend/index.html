@@ -369,12 +369,12 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
       <button class="btn btn-primary" id="login-tab" type="button" role="tab" aria-selected="true">Entrar</button>
       <button class="btn btn-secondary" id="register-tab" type="button" role="tab" aria-selected="false">Registrarse</button>
     </div>
-    <form id="loginForm" novalidate>
+    <form id="loginForm" method="post" action="/api/v1/auth/login" novalidate>
       <div class="field"><label for="lg-email">Correo electrónico</label><input class="input" id="lg-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="254" required autofocus></div>
       <div class="field"><label for="lg-pass">Contraseña</label><div class="pw"><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" maxlength="1024" required><button type="button" class="icon-btn" id="eye" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div></div>
       <button class="btn btn-primary btn-block" id="auth-submit" type="submit">Entrar</button>
     </form>
-    <form id="registerForm" hidden>
+    <form id="registerForm" method="post" action="/api/v1/auth/register" hidden>
       <div class="field"><label for="reg-name">Nombre completo</label><input class="input" id="reg-name" name="nombre" maxlength="150" autocomplete="name" required></div>
       <div class="field"><label for="reg-email">Correo electrónico</label><input class="input" id="reg-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
       <div class="field"><label for="reg-pass">Contraseña</label><input class="input" id="reg-pass" name="password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required><small class="hint">Mínimo 12 caracteres. La cuenta tendrá permisos de solo consulta.</small></div>
