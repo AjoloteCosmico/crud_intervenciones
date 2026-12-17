@@ -15,38 +15,6 @@ const statusNode = $('#auth-status');
 const submitButton = $('#auth-submit');
 
 
-// Tema visual compartido por la pantalla de acceso y la aplicación.
-const THEME_KEY = 'crud-intervenciones-theme';
-const themeButtons = [$('#themeBtn'), $('#loginThemeBtn')].filter(Boolean);
-function applyTheme(theme, persist = false) {
-  const normalized = theme === 'dark' ? 'dark' : 'light';
-  const dark = normalized === 'dark';
-  document.documentElement.dataset.theme = normalized;
-  document.documentElement.style.colorScheme = normalized;
-  themeButtons.forEach(button => {
-    const icon = button.querySelector('i');
-    const label = button.querySelector('span');
-    if (icon) icon.className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-    if (label) label.textContent = dark ? 'Modo claro' : 'Modo oscuro';
-    button.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-    button.setAttribute('aria-pressed', String(dark));
-    button.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
-  });
-  if (persist) {
-    try { localStorage.setItem(THEME_KEY, normalized); } catch (_) { /* almacenamiento no disponible */ }
-  }
-}
-function initializeTheme() {
-  let saved = null;
-  try { saved = localStorage.getItem(THEME_KEY); } catch (_) { /* almacenamiento no disponible */ }
-  applyTheme(saved === 'dark' ? 'dark' : 'light');
-}
-function toggleTheme() {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(next, true);
-}
-themeButtons.forEach(button => button.addEventListener('click', toggleTheme));
-initializeTheme();
 
 function csrfToken() {
   const match = document.cookie.split('; ').find(row => row.startsWith('intervenciones_csrf='));
