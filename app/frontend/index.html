@@ -3,6 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Elimina credenciales heredadas de URLs antiguas antes de cargar el resto de la página. */
+(() => {
+  try {
+    const url = new URL(window.location.href);
+    const sensitiveKeys = new Set(['password', 'passwd', 'pass', 'pwd', 'contrasena', 'contraseña', 'clave']);
+    let changed = false;
+    for (const key of [...url.searchParams.keys()]) {
+      if (sensitiveKeys.has(key.toLowerCase())) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) {
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+  } catch (_) { /* No impedir la carga de la aplicación si el navegador restringe el historial. */ }
+})();
+</script>
 <meta name="color-scheme" content="light dark">
 <title>Inicio · Sistema de colecciones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,6 +120,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .theme-toggle{min-height:36px;padding:0 11px;border:1px solid rgba(255,255,255,.35);border-radius:8px;color:#fff!important;background:rgba(255,255,255,.08);flex:none}
 .theme-toggle:hover{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.65)}
 .theme-toggle .fa-solid{color:#fff!important}
+.login-theme-toggle{position:fixed;top:16px;right:16px;z-index:20;color:var(--text)!important;border-color:var(--border);background:var(--surface);box-shadow:var(--shadow)}
+.login-theme-toggle .fa-solid{color:var(--text)!important}
+[data-theme="dark"] .login-theme-toggle{color:var(--text)!important;border-color:var(--border);background:var(--surface)}
+[data-theme="dark"] .login-theme-toggle .fa-solid{color:var(--text)!important}
 .topbar-actions{display:flex;align-items:center;gap:8px;flex:none}
 @media(prefers-reduced-motion:no-preference){body{transition:background-color .2s,color .2s}}
 .badge-wf{position:fixed;left:14px;bottom:12px;z-index:60;font-size:.75rem;background:var(--surface);color:var(--muted);border:1px dashed var(--border);padding:4px 10px;border-radius:999px}
@@ -362,6 +385,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 </head>
 <body>
 <section id="s-login">
+  <button class="btn btn-secondary btn-sm login-theme-toggle" id="loginThemeBtn" type="button" aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar tema"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>Modo oscuro</span></button>
   <div class="bg-wrap" aria-hidden="true"><div class="bg-img"></div><div class="bg-tint"></div></div><div class="band-v" aria-hidden="true"></div>
   <div class="login-stage"><div class="login-card"><div class="band-h" aria-hidden="true"></div><div class="login-body">
     <div class="brand"><div class="brand-mark">M</div><h1>Iniciar sesión</h1></div><p class="sub">Sistema de colecciones del museo</p>
