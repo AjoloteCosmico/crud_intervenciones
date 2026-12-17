@@ -13,26 +13,6 @@ const loginSection = $('#s-login');
 const appSection = $('#s-app');
 const statusNode = $('#auth-status');
 const submitButton = $('#auth-submit');
-const themeButton = $('#themeBtn');
-const themeIcon = $('#themeIcon');
-const themeLabel = $('#themeLabel');
-function applyTheme(theme, persist = false) {
-  const selected = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = selected;
-  document.documentElement.style.colorScheme = selected;
-  if (themeIcon) themeIcon.className = selected === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-  if (themeLabel) themeLabel.textContent = selected === 'dark' ? 'Modo claro' : 'Modo oscuro';
-  if (themeButton) themeButton.setAttribute('aria-label', selected === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-  if (persist) {
-    try { localStorage.setItem('colecciones-theme', selected); } catch (_) {}
-  }
-}
-let initialTheme = 'light';
-try { initialTheme = localStorage.getItem('colecciones-theme') || 'light'; } catch (_) {}
-applyTheme(initialTheme);
-themeButton?.addEventListener('click', () => {
-  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
-});
 
 
 // Tema visual: una sola fuente de verdad en <html data-theme="...">.
