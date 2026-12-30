@@ -191,7 +191,7 @@ function openDrawer(id, opener = document.activeElement) {
   const quality = item.calidad_imagen;
   const qualityClass = quality === 'Baja' ? 'low' : quality === 'Media' ? 'warn' : 'ok';
   $('#dwTitle').textContent = item.nombre || 'Ficha técnica del objeto';
-  $('#dwBody').innerHTML = `<dl class="kv">
+  $('#dwBody').innerHTML = `<div style="margin:0 0 18px;text-align:center"><img id="dwImage" alt="Fotografía de ${escapeHTML(item.nombre || 'objeto')}" style="display:none;max-width:100%;max-height:300px;object-fit:contain;border-radius:8px"></div><dl class="kv">
     ${detailRow('ID objeto', escapeHTML(item.id_objeto))}
     ${detailRow('Tipo', escapeHTML(item.tipo || '—'))}
     ${detailRow('Autor', escapeHTML(item.autor || '—'))}
@@ -202,6 +202,10 @@ function openDrawer(id, opener = document.activeElement) {
     ${detailRow('Calidad de imagen', quality ? `<span class="pill ${qualityClass}">${escapeHTML(quality)}</span>` : '—')}
     ${detailRow('Último movimiento', escapeHTML(item.ultimo_movimiento || '—'))}
   </dl>`;
+  const photo = $('#dwImage');
+  photo.onload = () => { photo.style.display = 'inline-block'; };
+  photo.onerror = () => { photo.style.display = 'none'; photo.removeAttribute('src'); };
+  photo.src = '/api/v1/objetos/' + encodeURIComponent(id) + '/imagen?v=' + Date.now();
   $('#dwEdit').hidden = !canEdit();
   $('#drawer').classList.add('open');
   $('#drawer').setAttribute('aria-hidden', 'false');
