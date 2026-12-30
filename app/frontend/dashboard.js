@@ -6,21 +6,6 @@ const chartData = [['Pintura',410],['Escultura',220],['Cerámica',305],['Textil'
 
 export function setDashboardUser(user) { currentUser = user; }
 
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  const dark = theme === 'dark';
-  $('#themeIcon').className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-  $('#themeLabel').textContent = dark ? 'Modo claro' : 'Modo oscuro';
-  $('#themeBtn').setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-  try { localStorage.setItem('collections-theme', theme); } catch (_) {}
-}
-function initTheme() {
-  let saved = null;
-  try { saved = localStorage.getItem('collections-theme'); } catch (_) {}
-  const preferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  setTheme(saved || preferred);
-  $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-}
 function renderChart() {
   const host = $('#chart');
   if (!host) return;
@@ -49,7 +34,6 @@ function showToast(message) {
 export function initDashboard(onLogout) {
   if(initialized)return;
   initialized=true;
-  initTheme();
   renderChart();
   $('#today').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.addEventListener('click',(event)=>{

@@ -272,7 +272,8 @@ td.alert-mid{background:var(--warn-bg);color:var(--warn)}
 #kebabMenu{position:fixed;z-index:80;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:6px;min-width:190px}
 #kebabMenu button{display:block;width:100%;text-align:left;padding:8px 12px;border:0;background:transparent;border-radius:6px;cursor:pointer}
 #kebabMenu button:hover{background:var(--row-hover)}
-#kebabMenu button.danger{color:var(--danger)}
+#kebabMenu button.danger,#kebabMenu button.danger .fa-solid{color:var(--danger)}
+#kebabMenu button .fa-solid{width:1.1em;margin-right:8px;text-align:center}
 #kebabMenu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
 
 /* Drawer */
@@ -656,6 +657,13 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
   <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input type="checkbox" id="user-edit-active"> Cuenta activa</label>
   <p id="user-edit-error" class="err" role="alert"></p><div class="actionbar"><div class="right"><button class="btn btn-secondary" id="user-edit-cancel" type="button">Cancelar</button><button class="btn btn-primary" id="user-edit-save" type="button">Guardar cambios</button></div></div>
 </dialog>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dwTitle" role="dialog">
+  <header><h3 id="dwTitle">Detalle</h3><button class="icon-btn" id="dwClose" type="button" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
+  <div class="body" id="dwBody"></div>
+  <footer><button class="btn btn-secondary" id="dwHist" type="button"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Ver trayectoria</button><button class="btn btn-primary" id="dwEdit" type="button" hidden><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</button></footer>
+</aside>
+<div id="kebabMenu" class="hidden" role="menu"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 /* Control de tema independiente del módulo principal para que funcione también en login. */
