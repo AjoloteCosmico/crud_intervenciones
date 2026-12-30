@@ -175,6 +175,15 @@ async function openEditor(id = null) {
       const item = payload?.data || {};
       for (const [name] of TEXT_FIELDS) setFormValue(name, item[name]);
       for (const name of ["nombre","id_tipo","id_ubicacion","id_adquisicion"]) setFormValue(name, item[name]);
+
+      // Recupera la fotografía persistida al abrir un objeto existente.
+      const preview = $("#obj-image-preview", dialog);
+      preview.onload = () => preview.classList.remove("hidden");
+      preview.onerror = () => {
+        preview.classList.add("hidden");
+        preview.removeAttribute("src");
+      };
+      preview.src = "/api/v1/objetos/" + encodeURIComponent(id) + "/imagen?v=" + Date.now();
     }
     $("#objectEditorSave", dialog).disabled = false;
     dialog.showModal();
