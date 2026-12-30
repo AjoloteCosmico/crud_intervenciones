@@ -18,6 +18,7 @@ import (
  "time"
 
  "golang.org/x/image/webp"
+ xdraw "golang.org/x/image/draw"
  "github.com/AjoloteCosmico/crud_intervenciones/app/internal/auth"
 )
 
@@ -83,6 +84,7 @@ func uploadObjectImage(w http.ResponseWriter,r *http.Request,db *sql.DB,userID i
 func decodeSafeImage(raw []byte,filename string)(decodedImage,error){
  if len(raw)==0{return decodedImage{},errors.New("El archivo está vacío")}
  detected:=http.DetectContentType(raw)
+ if len(raw)>=12 && string(raw[:4])=="RIFF" && string(raw[8:12])=="WEBP" { detected="image/webp" }
  var img image.Image; var format string; var err error
  switch detected {
  case "image/jpeg": img,format,err=image.Decode(bytes.NewReader(raw))
@@ -123,8 +125,8 @@ func processImage(src decodedImage,cfg imageConfig)([]byte,string,string,int,int
  return nil,"","",0,0,errors.New("No fue posible reducir la imagen por debajo del peso máximo sin exceder los límites")
 }
 func resizeNearest(src image.Image,w,h int)*image.NRGBA{
- b:=src.Bounds(); dst:=image.NewNRGBA(image.Rect(0,0,w,h))
- for y:=0;y<h;y++ {sy:=b.Min.Y+y*b.Dy()/h;for x:=0;x<w;x++ {sx:=b.Min.X+x*b.Dx()/w;dst.Set(x,y,src.At(sx,sy))}}
+ dst:=image.NewNRGBA(image.Rect(0,0,w,h))
+ xdraw.CatmullRom.Scale(dst,dst.Bounds(),src,src.Bounds(),xdraw.Over,nil)
  return dst
 }
 func persistObjectImage(r *http.Request,db *sql.DB,cfg imageConfig,id,userID int64,src decodedImage,originalBytes int,data []byte,mimeType,format string,width,height int,processed bool)error{
@@ -138,7 +140,8 @@ func persistObjectImage(r *http.Request,db *sql.DB,cfg imageConfig,id,userID int
  if _,err=temp.Write(data);err!=nil{temp.Close();return err};if err=temp.Sync();err!=nil{temp.Close();return err};if err=temp.Close();err!=nil{return err}
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{return err};defer tx.Rollback()
  var oldPath sql.NullString
- _=tx.QueryRowContext(r.Context(),"SELECT ruta_relativa FROM objeto_imagen WHERE id_objeto=$1 FOR UPDATE",id).Scan(&oldPath)
+ oldErr:=tx.QueryRowContext(r.Context(),"SELECT ruta_relativa FROM objeto_imagen WHERE id_objeto=$1 FOR UPDATE",id).Scan(&oldPath)
+ if oldErr!=nil && !errors.Is(oldErr,sql.ErrNoRows) { return oldErr }
  if err=os.Rename(tempName,final);err!=nil{return err}
  _,err=tx.ExecContext(r.Context(),`INSERT INTO objeto_imagen(id_objeto,ruta_relativa,mime_type,ancho_px,alto_px,bytes,formato_origen,formato_guardado,subido_por,actualizado_at)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW())
