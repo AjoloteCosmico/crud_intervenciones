@@ -28,8 +28,7 @@ CREATE TABLE auditoria_imagen (
  bytes_guardados BIGINT,
  detalle TEXT
 );
-CREATE INDEX idx_auditoria_imagen_objeto_fecha ON auditoria_imagen(id_objeto, fecha DESC);
-CREATE INDEX idx_auditoria_imagen_usuario_fecha ON auditoria_imagen(usuario_id, fecha DESC);
+CREATE INDEX idx_auditoria_imagen_objeto_fecha ON auditoria_imagen(id_objeto,fecha DESC);
 -- +goose Down
 DROP TABLE IF EXISTS auditoria_imagen;
 DROP TABLE IF EXISTS objeto_imagen;
