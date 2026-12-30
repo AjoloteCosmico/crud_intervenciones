@@ -73,6 +73,7 @@ func main() {
 	handlers.Register(businessMux, db)
 	handlers.RegisterCatalogs(businessMux, db)
 	handlers.RegisterObjectWrites(businessMux, db)
+	handlers.RegisterObjectImages(businessMux, db)
 	handlers.RegisterMovements(businessMux, db)
 	handlers.RegisterUsers(businessMux, db)
 	apiMux.Handle("/api/v1/", authService.RequireSession(businessMux))
