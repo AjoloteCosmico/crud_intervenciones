@@ -64,6 +64,7 @@ function ensureDialog() {
       <fieldset><legend>Materia prima y técnica</legend><div class="grid12">${TEXT_FIELDS.slice(4,10).map(fieldMarkup).join("")}</div></fieldset>
       <fieldset><legend>Dimensiones (cm)</legend><div class="grid12">${TEXT_FIELDS.slice(13,17).map(fieldMarkup).join("")}</div></fieldset>
       <fieldset><legend>Descripción e inscripción</legend><div class="grid12">${TEXT_FIELDS.slice(10,11).map(fieldMarkup).join("")}${TEXT_FIELDS.slice(17,19).map(fieldMarkup).join("")}</div></fieldset>
+      <fieldset><legend>Fotografía del objeto</legend><div class="grid12"><div class="field c12"><label for="obj-image-file">Imagen (JPEG, PNG o WebP)</label><input class="input" id="obj-image-file" type="file" accept="image/jpeg,image/png,image/webp"><small class="hint">Límite predeterminado: 1920 × 1920 px y 15 MiB. Si excede los límites, se solicitará autorización para reducirla.</small><div id="obj-image-status" class="hint" role="status"></div><img id="obj-image-preview" alt="Imagen del objeto" class="hidden" style="max-width:100%;max-height:260px;object-fit:contain;margin-top:12px"></div></div></fieldset>
       <fieldset><legend>Imagen e inventario</legend><div class="grid12">${TEXT_FIELDS.slice(19).map(fieldMarkup).join("")}</div></fieldset>
       <div id="objectEditorError" role="alert" class="err" style="margin:10px 0"></div>
       <div class="actionbar"><span class="hint">Los cambios se guardan en el inventario.</span><div class="right"><button type="button" class="btn btn-danger-outline hidden" id="objectEditorDelete">Dar de baja</button><button type="button" class="btn btn-secondary" data-editor-close>Cancelar</button><button type="submit" class="btn btn-primary" id="objectEditorSave">Guardar objeto</button></div></div>
@@ -72,6 +73,7 @@ function ensureDialog() {
   dialog.querySelectorAll("[data-editor-close]").forEach(button => button.addEventListener("click", () => dialog.close()));
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   $("#objectEditorForm", dialog).addEventListener("submit", saveObject);
+  $("#obj-image-file", dialog).addEventListener("change", uploadSelectedImage);
   $("#objectEditorDelete", dialog).addEventListener("click", deleteObject);
 }
 async function fillSelect(name, items, valueKey, labelFn) {
@@ -115,6 +117,39 @@ function readForm() {
   }
   return data;
 }
+
+async function uploadSelectedImage() {
+  const id = dialog?.dataset.objectId, input = $("#obj-image-file", dialog);
+  const status = $("#obj-image-status", dialog), file = input?.files?.[0];
+  if (!id || !file) { status.textContent = "Guarda primero el objeto para asociar su fotografía."; return; }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    status.textContent = "Formato no permitido. Usa JPEG, PNG o WebP."; input.value = ""; return;
+  }
+  const send = async confirmed => {
+    const form = new FormData(); form.append("imagen", file);
+    if (confirmed) form.append("confirmar_reduccion", "true");
+    const row = document.cookie.split("; ").find(v => v.startsWith("intervenciones_csrf="));
+    const response = await fetch("/api/v1/objetos/" + encodeURIComponent(id) + "/imagen", {
+      method: "POST", credentials: "same-origin", body: form,
+      headers: { "X-CSRF-Token": row ? decodeURIComponent(row.split("=").slice(1).join("=")) : "" }
+    });
+    let payload = {}; try { payload = await response.json(); } catch (_) {}
+    if (response.status === 409 && payload.requires_confirmation) {
+      const o = payload.original || {}, l = payload.limits || {};
+      const accepted = window.confirm("La imagen (" + o.width + " × " + o.height + " px; " + Math.ceil(o.bytes / 1048576) + " MiB) excede el límite (" + l.width + " × " + l.height + " px; " + Math.ceil(l.bytes / 1048576) + " MiB). ¿Autorizas reducirla? El original excedido no se conservará.");
+      if (accepted) return send(true);
+      status.textContent = "Carga cancelada. No se guardó la imagen."; return;
+    }
+    if (!response.ok) throw new Error(payload?.error?.message || "No fue posible cargar la imagen.");
+    status.textContent = payload.data?.message || "Imagen guardada.";
+    const preview = $("#obj-image-preview", dialog);
+    preview.src = "/api/v1/objetos/" + encodeURIComponent(id) + "/imagen?v=" + Date.now();
+    preview.classList.remove("hidden"); input.value = "";
+  };
+  status.textContent = "Validando y guardando imagen…";
+  try { await send(false); } catch (error) { status.textContent = error.message; }
+}
+
 async function openEditor(id = null) {
   if (activeRole !== "edicion" && activeRole !== "administrador") {
     notify("Tu rol tiene permisos de consulta.");
@@ -124,6 +159,10 @@ async function openEditor(id = null) {
   const form = $("#objectEditorForm", dialog);
   dialog.dataset.objectId = id === null ? "" : String(id);
   form.reset();
+  $("#obj-image-status", dialog).textContent = "";
+  $("#obj-image-preview", dialog).classList.add("hidden");
+  $("#obj-image-preview", dialog).removeAttribute("src");
+  $("#obj-image-file", dialog).disabled = id === null;
   $("#obj-id_ubicacion", dialog).disabled = id !== null;
   $("#objectEditorError", dialog).textContent = "";
   $("#objectEditorTitle", dialog).textContent = id ? "Editar objeto #" + id : "Registrar objeto";
