@@ -13,6 +13,7 @@ services:
       IMAGE_MAX_WIDTH: ${IMAGE_MAX_WIDTH:-1920}
       IMAGE_MAX_HEIGHT: ${IMAGE_MAX_HEIGHT:-1920}
       IMAGE_MAX_BYTES: ${IMAGE_MAX_BYTES:-15728640}
+      IMAGE_MAX_UPLOAD_BYTES: ${IMAGE_MAX_UPLOAD_BYTES:-52428800}
     volumes:
       - image_uploads:/data/uploads
     ports:
