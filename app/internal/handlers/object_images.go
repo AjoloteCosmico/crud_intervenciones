@@ -89,7 +89,7 @@ func decodeSafeImage(raw []byte,filename string)(decodedImage,error){
  switch detected {
  case "image/jpeg": img,format,err=image.Decode(bytes.NewReader(raw))
  case "image/png": img,format,err=image.Decode(bytes.NewReader(raw))
- case "image/webp": img,format,err=webp.Decode(bytes.NewReader(raw)); format="webp"
+ case "image/webp": img,err=webp.Decode(bytes.NewReader(raw)); format="webp"
  default: return decodedImage{},errors.New("Formato no permitido. Usa JPEG, PNG o WebP.")
  }
  if err!=nil||img==nil{return decodedImage{},errors.New("La imagen está dañada o no se puede decodificar")}
