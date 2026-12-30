@@ -6,14 +6,11 @@ import (
  "database/sql"
  "encoding/hex"
  "errors"
- "fmt"
- "image"
- "image/color"
- "image/jpeg"
+  "image"
+  "image/jpeg"
  "image/png"
  "io"
- "mime"
- "net/http"
+  "net/http"
  "os"
  "path/filepath"
  "strconv"
@@ -64,7 +61,7 @@ func uploadObjectImage(w http.ResponseWriter,r *http.Request,db *sql.DB,userID i
  file,header,err:=r.FormFile("imagen"); if err!=nil {writeError(w,400,"image_required","Selecciona una imagen");return}; defer file.Close()
  raw,err:=io.ReadAll(io.LimitReader(file,cfg.maxUpload+1)); if err!=nil||int64(len(raw))>cfg.maxUpload {writeError(w,413,"image_upload_too_large","El archivo supera el límite de carga permitido");return}
  decoded,err:=decodeSafeImage(raw,header.Filename); if err!=nil {writeError(w,415,"image_invalid",err.Error());return}
- if _,err:=db.ExecContext(r.Context(),"SELECT 1 FROM objeto WHERE id_objeto=$1 AND deleted_at IS NULL",id); err!=nil {if errors.Is(err,sql.ErrNoRows){writeError(w,404,"object_not_found","El objeto no existe")}else{writeError(w,404,"object_not_found","El objeto no existe")};return}
+ var exists bool; if err:=db.QueryRowContext(r.Context(),"SELECT EXISTS(SELECT 1 FROM objeto WHERE id_objeto=$1 AND deleted_at IS NULL)",id).Scan(&exists); err!=nil {writeError(w,500,"database_error","No fue posible validar el objeto");return}; if !exists {writeError(w,404,"object_not_found","El objeto no existe");return}
  needs:=decoded.width>cfg.maxWidth||decoded.height>cfg.maxHeight||int64(len(raw))>cfg.maxBytes
  confirmed:=strings.EqualFold(r.FormValue("confirmar_reduccion"),"true")
  if needs&&!confirmed {
@@ -77,7 +74,7 @@ func uploadObjectImage(w http.ResponseWriter,r *http.Request,db *sql.DB,userID i
   output,outMime,outFormat,outWidth,outHeight,err=processImage(decoded,cfg)
   if err!=nil {writeError(w,422,"image_processing_failed",err.Error());return}
  }
- if err:=persistObjectImage(r,db,cfg,id,userID,decoded,output,outMime,outFormat,outWidth,outHeight,needs); err!=nil {writeError(w,500,"image_storage_failed","No fue posible guardar la imagen");return}
+ if err:=persistObjectImage(r,db,cfg,id,userID,decoded,len(raw),output,outMime,outFormat,outWidth,outHeight,needs); err!=nil {writeError(w,500,"image_storage_failed","No fue posible guardar la imagen");return}
  result:=imageResult{Width:outWidth,Height:outHeight,Bytes:len(output),MIME:outMime,Processed:needs}
  if needs {result.Message="La imagen fue procesada y se guardó únicamente la versión reducida."} else {result.Message="La imagen se guardó sin modificaciones."}
  writeJSON(w,http.StatusCreated,map[string]any{"data":result})
@@ -130,7 +127,7 @@ func resizeNearest(src image.Image,w,h int)*image.NRGBA{
  for y:=0;y<h;y++ {sy:=b.Min.Y+y*b.Dy()/h;for x:=0;x<w;x++ {sx:=b.Min.X+x*b.Dx()/w;dst.Set(x,y,src.At(sx,sy))}}
  return dst
 }
-func persistObjectImage(r *http.Request,db *sql.DB,cfg imageConfig,id,userID int64,src decodedImage,data []byte,mimeType,format string,width,height int,processed bool)error{
+func persistObjectImage(r *http.Request,db *sql.DB,cfg imageConfig,id,userID int64,src decodedImage,originalBytes int,data []byte,mimeType,format string,width,height int,processed bool)error{
  if err:=os.MkdirAll(filepath.Join(cfg.dir,"objects",strconv.FormatInt(id,10)),0750);err!=nil{return err}
  var token [16]byte;if _,err:=rand.Read(token[:]);err!=nil{return err}
  name:=hex.EncodeToString(token[:])+"."+format
@@ -149,13 +146,12 @@ func persistObjectImage(r *http.Request,db *sql.DB,cfg imageConfig,id,userID int
  if err!=nil{os.Remove(final);return err}
  action,result:="upload","guardada_sin_cambios";if processed{action,result="reduccion","procesada"}
  _,err=tx.ExecContext(r.Context(),`INSERT INTO auditoria_imagen(id_objeto,usuario_id,accion,resultado,formato_origen,ancho_origen,alto_origen,bytes_origen,ancho_guardado,alto_guardado,bytes_guardados,detalle)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,id,userID,action,result,src.format,src.width,src.height,srcSize(src),width,height,len(data),map[bool]string{true:"El original excedido no se almacenó; solo se guardó la salida procesada.",false:"Archivo validado y guardado sin transformación."}[processed])
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,id,userID,action,result,src.format,src.width,src.height,originalBytes,width,height,len(data),map[bool]string{true:"El original excedido no se almacenó; solo se guardó la salida procesada.",false:"Archivo validado y guardado sin transformación."}[processed])
  if err!=nil{os.Remove(final);return err}
  if err=tx.Commit();err!=nil{os.Remove(final);return err}
  if oldPath.Valid&&oldPath.String!=relative {old:=filepath.Join(cfg.dir,filepath.FromSlash(oldPath.String));_ = os.Remove(old)}
  return nil
 }
-func srcSize(src decodedImage)int{return 0}
 func serveObjectImage(w http.ResponseWriter,r *http.Request,db *sql.DB){
  id,err:=strconv.ParseInt(r.PathValue("id"),10,32);if err!=nil||id<1{writeError(w,400,"invalid_object_id","Identificador inválido");return}
  var path,mimeType string
@@ -173,11 +169,8 @@ func listImageAudit(w http.ResponseWriter,r *http.Request,db *sql.DB){
  rows,err:=db.QueryContext(r.Context(),`SELECT a.id_auditoria,a.id_objeto,a.usuario_id,u.nombre,a.fecha,a.accion,a.resultado,a.formato_origen,a.ancho_origen,a.alto_origen,a.bytes_origen,a.ancho_guardado,a.alto_guardado,a.bytes_guardados,a.detalle
  FROM auditoria_imagen a JOIN usuario u ON u.id_usuario=a.usuario_id WHERE ($1::integer IS NULL OR a.id_objeto=$1) ORDER BY a.fecha DESC LIMIT $2`,objectID,limit)
  if err!=nil{writeError(w,500,"database_error","No fue posible consultar auditoría");return};defer rows.Close()
- type audit struct{ID int64 `json:"id"`;ObjectID int64 `json:"id_objeto"`;UserID int64 `json:"usuario_id"`;User string `json:"usuario"`;Date time.Time `json:"fecha"`;Action,Result,Format string; Width,Height int; Bytes int64; FinalWidth,FinalHeight sql.NullInt64; FinalBytes sql.NullInt64; Detail sql.NullString}
+ type audit struct{ID int64 `json:"id"`;ObjectID int64 `json:"id_objeto"`;UserID int64 `json:"usuario_id"`;User string `json:"usuario"`;Date time.Time `json:"fecha"`;Action string `json:"accion"`; Result string `json:"resultado"`; Format string `json:"formato_origen"`; Width int `json:"ancho_origen"`; Height int `json:"alto_origen"`; Bytes int64 `json:"bytes_origen"`; FinalWidth sql.NullInt64 `json:"ancho_guardado"`; FinalHeight sql.NullInt64 `json:"alto_guardado"`; FinalBytes sql.NullInt64 `json:"bytes_guardados"`; Detail sql.NullString `json:"detalle"`}
  out:=[]audit{}
  for rows.Next(){var a audit;if err:=rows.Scan(&a.ID,&a.ObjectID,&a.UserID,&a.User,&a.Date,&a.Action,&a.Result,&a.Format,&a.Width,&a.Height,&a.Bytes,&a.FinalWidth,&a.FinalHeight,&a.FinalBytes,&a.Detail);err!=nil{writeError(w,500,"database_error","No fue posible leer auditoría");return};out=append(out,a)}
  if err:=rows.Err();err!=nil{writeError(w,500,"database_error","No fue posible completar auditoría");return};writeJSON(w,200,map[string]any{"data":out})
 }
-var _ = color.NRGBA{}
-var _ = mime.TypeByExtension
-var _ = fmt.Sprintf
