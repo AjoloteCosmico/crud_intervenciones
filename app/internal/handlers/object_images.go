@@ -139,6 +139,7 @@ func persistObjectImage(r *http.Request,db *sql.DB,cfg imageConfig,id,userID int
  tempName:=temp.Name();defer os.Remove(tempName)
  if _,err=temp.Write(data);err!=nil{temp.Close();return err};if err=temp.Sync();err!=nil{temp.Close();return err};if err=temp.Close();err!=nil{return err}
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{return err};defer tx.Rollback()
+ if _,err:=tx.ExecContext(r.Context(),"SELECT pg_advisory_xact_lock($1)",id);err!=nil{return err}
  var oldPath sql.NullString
  oldErr:=tx.QueryRowContext(r.Context(),"SELECT ruta_relativa FROM objeto_imagen WHERE id_objeto=$1 FOR UPDATE",id).Scan(&oldPath)
  if oldErr!=nil && !errors.Is(oldErr,sql.ErrNoRows) { return oldErr }
@@ -158,7 +159,7 @@ func persistObjectImage(r *http.Request,db *sql.DB,cfg imageConfig,id,userID int
 func serveObjectImage(w http.ResponseWriter,r *http.Request,db *sql.DB){
  id,err:=strconv.ParseInt(r.PathValue("id"),10,32);if err!=nil||id<1{writeError(w,400,"invalid_object_id","Identificador inválido");return}
  var path,mimeType string
- err=db.QueryRowContext(r.Context(),"SELECT ruta_relativa,mime_type FROM objeto_imagen WHERE id_objeto=$1",id).Scan(&path,&mimeType)
+ err=db.QueryRowContext(r.Context(),"SELECT oi.ruta_relativa,oi.mime_type FROM objeto_imagen oi JOIN objeto o ON o.id_objeto=oi.id_objeto WHERE oi.id_objeto=$1 AND o.deleted_at IS NULL",id).Scan(&path,&mimeType)
  if errors.Is(err,sql.ErrNoRows){writeError(w,404,"image_not_found","El objeto no tiene imagen");return};if err!=nil{writeError(w,500,"database_error","No fue posible consultar la imagen");return}
  cfg:=imageLimits();clean:=filepath.Clean(filepath.FromSlash(path));if filepath.IsAbs(clean)||strings.HasPrefix(clean,".."){writeError(w,500,"image_path_invalid","Ruta de imagen inválida");return}
  f,err:=os.Open(filepath.Join(cfg.dir,clean));if err!=nil{writeError(w,404,"image_not_found","La imagen no está disponible");return};defer f.Close()
